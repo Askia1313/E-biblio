@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - Bibliothèque{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section mb-5">
+    <div class="row align-items-center">
+        <div class="col-lg-6">
+            <h1 class="display-4 fw-bold text-white mb-4">
+                <i class="fas fa-book-open me-3"></i>
+                Bienvenue dans notre Bibliothèque
+            </h1>
+            <p class="lead text-white-50 mb-4">
+                Découvrez notre collection de livres, consultez les avis de nos lecteurs et trouvez votre prochaine lecture favorite.
+            </p>
+            <div class="d-flex gap-3">
+                <a href="#catalogue" class="btn btn-light btn-lg">
+                    <i class="fas fa-search me-2"></i>Explorer le catalogue
+                </a>
+                {% if not user.is_authenticated %}
+                <a href="{% url 'authentification:register' %}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-user-plus me-2"></i>S'inscrire
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6 text-center">
+            <div class="hero-image">
+                <i class="fas fa-books" style="font-size: 8rem; color: rgba(255,255,255,0.3);"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="row mb-5">
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-book text-primary mb-3" style="font-size: 2.5rem;"></i>
+                <h3 class="fw-bold">{{ total_livres }}</h3>
+                <p class="text-muted">Livres disponibles</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-users text-success mb-3" style="font-size: 2.5rem;"></i>
+                <h3 class="fw-bold">{{ total_lecteurs }}</h3>
+                <p class="text-muted">Lecteurs inscrits</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-star text-warning mb-3" style="font-size: 2.5rem;"></i>
+                <h3 class="fw-bold">{{ total_avis }}</h3>
+                <p class="text-muted">Avis partagés</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Catalogue Section -->
+<div id="catalogue" class="mb-5">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-books me-2"></i>Catalogue des livres
+            </h2>
+        </div>
+        <div class="card-body">
+            <!-- Filtres -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="searchInput" placeholder="Rechercher un livre, auteur...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="categorieFilter">
+                        <option value="">Toutes les catégories</option>
+                        {% for categorie in categories %}
+                        <option value="{{ categorie.id }}">{{ categorie.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="sortFilter">
+                        <option value="titre">Titre A-Z</option>
+                        <option value="-note_moyenne">Mieux notés</option>
+                        <option value="-created_at">Plus récents</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grille des livres -->
+            <div class="row" id="livresGrid">
+                {% for livre in livres %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4 livre-item" 
+                     data-titre="{{ livre.titre|lower }}" 
+                     data-auteur="{{ livre.authors_list|lower }}"
+                     data-categorie="{{ livre.categorie.id|default:'' }}">
+                    <div class="card h-100 livre-card">
+                        <div class="card-img-container" style="height: 200px; overflow: hidden;">
+                            {% if livre.image_couverture %}
+                                <img src="{{ livre.image_couverture.url }}" class="card-img-top" alt="{{ livre.titre }}" 
+                                     style="width: 100%; height: 100%; object-fit: cover;">
+                            {% else %}
+                                <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                                    <i class="fas fa-book text-muted" style="font-size: 3rem;"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ livre.titre|truncatechars:40 }}</h5>
+                            <p class="card-text text-muted small">{{ livre.authors_list|truncatechars:30 }}</p>
+                            
+                            {% if livre.categorie %}
+                            <span class="badge bg-info mb-2">{{ livre.categorie.nom }}</span>
+                            {% endif %}
+                            
+                            <!-- Évaluations -->
+                            <div class="mb-2">
+                                <div class="d-flex align-items-center mb-1">
+                                    <div class="stars-display-small me-2">
+                                        {% for i in "12345" %}
+                                            {% if livre.note_moyenne >= forloop.counter %}
+                                                <i class="fas fa-star text-warning"></i>
+                                            {% elif livre.note_moyenne >= forloop.counter|add:"-0.5" %}
+                                                <i class="fas fa-star-half-alt text-warning"></i>
+                                            {% else %}
+                                                <i class="far fa-star text-muted"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    <small class="text-muted">{{ livre.note_moyenne|floatformat:1 }}</small>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-heart text-danger me-1"></i>
+                                    <small class="text-muted">{{ livre.likes.count }} j'aime</small>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-auto">
+                                {% if livre.is_available %}
+                                    <span class="badge bg-success mb-2">Disponible</span>
+                                {% else %}
+                                    <span class="badge bg-warning mb-2">Indisponible</span>
+                                {% endif %}
+                                
+                                <div class="d-grid">
+                                    {% if user.is_authenticated %}
+                                        <a href="{% url 'lecteur:livre_detail' livre.pk %}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-eye me-1"></i>Voir détails
+                                        </a>
+                                    {% else %}
+                                        <button class="btn btn-outline-primary btn-sm" onclick="showLoginPrompt()">
+                                            <i class="fas fa-sign-in-alt me-1"></i>Se connecter pour plus
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center">
+                    <p class="text-muted">Aucun livre disponible pour le moment.</p>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if livres.has_other_pages %}
+            <nav aria-label="Navigation des pages">
+                <ul class="pagination justify-content-center">
+                    {% if livres.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ livres.previous_page_number }}">Précédent</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in livres.paginator.page_range %}
+                        {% if livres.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if livres.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ livres.next_page_number }}">Suivant</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Livres populaires -->
+<div class="card mb-5">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-fire me-2"></i>Livres les mieux notés
+        </h2>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for livre in livres_populaires %}
+            <div class="col-lg-2 col-md-3 col-sm-4 col-6 mb-3">
+                <div class="card h-100 text-center">
+                    <div class="card-img-container" style="height: 120px; overflow: hidden;">
+                        {% if livre.image_couverture %}
+                            <img src="{{ livre.image_couverture.url }}" class="card-img-top" alt="{{ livre.titre }}" 
+                                 style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                                <i class="fas fa-book text-muted" style="font-size: 2rem;"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body p-2">
+                        <h6 class="card-title small">{{ livre.titre|truncatechars:20 }}</h6>
+                        <div class="stars-display-small">
+                            {% for i in "12345" %}
+                                {% if livre.note_moyenne >= forloop.counter %}
+                                    <i class="fas fa-star text-warning small"></i>
+                                {% else %}
+                                    <i class="far fa-star text-muted small"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <small class="text-muted">{{ livre.note_moyenne|floatformat:1 }}</small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section {
+    padding: 3rem 0;
+}
+
+.livre-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.livre-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.stars-display-small i {
+    font-size: 0.8rem;
+}
+
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 2rem 0;
+    }
+    
+    .display-4 {
+        font-size: 2rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Fonction pour afficher la popup de connexion
+function showLoginPrompt() {
+    if (confirm('Vous devez être connecté pour accéder aux détails et effectuer des actions. Voulez-vous vous connecter maintenant ?')) {
+        window.location.href = "{% url 'authentification:login' %}";
+    }
+}
+
+// Filtrage en temps réel
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const categorieFilter = document.getElementById('categorieFilter');
+    const sortFilter = document.getElementById('sortFilter');
+    const livresGrid = document.getElementById('livresGrid');
+    const livreItems = document.querySelectorAll('.livre-item');
+
+    function filterLivres() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedCategorie = categorieFilter.value;
+        
+        livreItems.forEach(item => {
+            const titre = item.dataset.titre;
+            const auteur = item.dataset.auteur;
+            const categorie = item.dataset.categorie;
+            
+            const matchesSearch = titre.includes(searchTerm) || auteur.includes(searchTerm);
+            const matchesCategorie = !selectedCategorie || categorie === selectedCategorie;
+            
+            if (matchesSearch && matchesCategorie) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    searchInput.addEventListener('input', filterLivres);
+    categorieFilter.addEventListener('change', filterLivres);
+    
+    // Smooth scroll pour le catalogue
+    document.querySelector('a[href="#catalogue"]').addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('catalogue').scrollIntoView({
+            behavior: 'smooth'
+        });
+    });
+});
+</script>
+{% endblock %}

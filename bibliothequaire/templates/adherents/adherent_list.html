@@ -1,0 +1,600 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Liste des adhérents{% endblock %}
+
+{% block extra_head %}
+<!-- Bibliothèque jsPDF pour générer des PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Bibliothèque html2canvas pour convertir le HTML en image pour le PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Gestion des Adhérents</h1>
+        <div class="search-bar">
+            <form method="get" action="{% url 'bibliothequaire:adherent_list' %}">
+                <input type="text" name="q" placeholder="Rechercher par nom, prénom, code..." value="{{ search_query }}">
+                <button type="submit" class="search-btn">🔍</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:adherent_create' %}" class="action-btn">
+            ➕ Nouvel adhérent
+        </a>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </div>
+    
+    <!-- Table Section -->
+    <div class="table-section">
+        <div class="table-header">
+            <h2 class="table-title">Liste des adhérents</h2>
+            {% if search_query %}
+            <div class="search-results">
+                Résultats pour : <strong>{{ search_query }}</strong>
+                <a href="{% url 'bibliothequaire:adherent_list' %}" class="clear-search">✕</a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Code lecteur</th>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Téléphone</th>
+                        <th>Date d'inscription</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if page_obj %}
+                        {% for adherent in page_obj %}
+                            <tr>
+                                <td>{{ adherent.code_lecteur }}</td>
+                                <td>{{ adherent.nom }}</td>
+                                <td>{{ adherent.prenom }}</td>
+                                <td>{{ adherent.telephone|default:"-" }}</td>
+                                <td>{{ adherent.created_at|date:"d/m/Y" }}</td>
+                                <td class="actions">
+                                    <a href="{% url 'bibliothequaire:adherent_detail' adherent.pk %}" class="action-icon view" title="Voir">
+                                        👁️
+                                    </a>
+                                    <a href="{% url 'bibliothequaire:adherent_update' adherent.pk %}" class="action-icon edit" title="Modifier">
+                                        ✏️
+                                    </a>
+                                    <a href="{% url 'bibliothequaire:adherent_delete' adherent.pk %}" class="action-icon delete" title="Supprimer">
+                                        🗑️
+                                    </a>
+                                    <a href="javascript:void(0)" class="action-icon qr-card" title="Carte adhérent" onclick="generateQRCard('{{ adherent.code_lecteur|escapejs }}', '{{ adherent.nom|escapejs }}', '{{ adherent.prenom|escapejs }}', {{ adherent.pk }})">
+                                        🪪
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <div class="empty-icon">📄</div>
+                                    <p>Aucun adhérent trouvé.</p>
+                                </td>
+                            </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if page_obj.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                    <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item">
+                        <span class="pagination-icon">«</span>
+                    </a>
+                    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item">
+                        <span class="pagination-icon">‹</span>
+                    </a>
+                {% else %}
+                    <span class="pagination-item disabled">«</span>
+                    <span class="pagination-item disabled">‹</span>
+                {% endif %}
+                    
+                    {% for i in page_obj.paginator.page_range %}
+                        {% if page_obj.number == i %}
+                            <span class="pagination-item active">{{ i }}</span>
+                        {% elif i > page_obj.number|add:"-3" and i < page_obj.number|add:"3" %}
+                            <a class="pagination-item" href="?page={{ i }}{% if search_query %}&q={{ search_query }}{% endif %}">{{ i }}</a>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item">
+                            <span class="pagination-icon">›</span>
+                        </a>
+                        <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}" class="pagination-item">
+                            <span class="pagination-icon">»</span>
+                        </a>
+                    {% else %}
+                        <span class="pagination-item disabled">›</span>
+                        <span class="pagination-item disabled">»</span>
+                    {% endif %}
+            </div>
+            <div class="pagination-info">
+                Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }} • {{ page_obj.paginator.count }} adhérent(s) au total
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</main>
+
+<!-- Modal pour la carte adhérent avec QR code -->
+<div class="modal fade" id="qrCardModal" tabindex="-1" role="dialog" aria-labelledby="qrCardModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="qrCardModalLabel">Carte Adhérent</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="closeQRCardModal()">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="adherentCard" class="adherent-card">
+                    <div class="card-header-section">
+                        <div class="library-logo">
+                            <img src="{% static 'img/logo.png' %}" alt="Logo Bibliothèque" crossorigin="anonymous" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%232d4a87%22 /><text x=%2250%22 y=%2250%22 font-size=%2220%22 text-anchor=%22middle%22 fill=%22white%22 dominant-baseline=%22middle%22>BIBLIO</text></svg>'">
+                        </div>
+                        <div class="card-title">
+                            <h3>Carte d'adhérent</h3>
+                            <p>{{ nom_bibliotheque }}</p>
+                        </div>
+                    </div>
+                    <div class="card-content">
+                        <div class="adherent-info">
+                            <div class="info-item">
+                                <span class="info-label">Nom:</span>
+                                <span id="cardNom" class="info-value"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Prénom:</span>
+                                <span id="cardPrenom" class="info-value"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Code lecteur:</span>
+                                <span id="cardCode" class="info-value"></span>
+                            </div>
+                        </div>
+                        <div class="qr-container">
+                            <div id="qrcode">
+                                <!-- L'image QR code sera insérée ici -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <p>Cette carte est personnelle et doit être présentée à chaque emprunt</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="action-btn secondary" data-dismiss="modal" onclick="closeQRCardModal()">Fermer</button>
+                <a id="btnDownloadPdf" href="#" class="action-btn" target="_blank" rel="noopener">Télécharger PDF (serveur)</a>
+                <button type="button" class="action-btn primary btn-print" onclick="printAdherentCard()">Imprimer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Styles pour le modal et la carte adhérent */
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+    }
+    
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1050;
+        overflow: hidden;
+        outline: 0;
+        display: none;
+    }
+    
+    .modal.show {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .modal-dialog {
+        position: relative;
+        width: auto;
+        margin: 0.5rem;
+        pointer-events: none;
+        max-width: 500px;
+        margin: 1.75rem auto;
+    }
+    
+    .modal-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        pointer-events: auto;
+        background-color: #fff;
+        background-clip: padding-box;
+        border-radius: 0.3rem;
+        outline: 0;
+    }
+    
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .modal-title {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+    
+    .modal-header .close {
+        padding: 1rem;
+        margin: -1rem -1rem -1rem auto;
+        background-color: transparent;
+        border: 0;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+    
+    .modal-body {
+        position: relative;
+        flex: 1 1 auto;
+        padding: 1rem;
+    }
+    
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        padding: 1rem;
+        border-top: 1px solid #e9ecef;
+        gap: 0.5rem;
+    }
+    
+    /* Styles pour la carte adhérent */
+    .adherent-card {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+        background: linear-gradient(135deg, #ffffff, #f8f9fa);
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card-header-section {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background: linear-gradient(135deg, #2d4a87, #1e3a5f);
+        color: white;
+    }
+    
+    .library-logo {
+        width: 50px;
+        height: 50px;
+        margin-right: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: white;
+        border-radius: 50%;
+        overflow: hidden;
+    }
+    
+    .library-logo img {
+        max-width: 100%;
+        max-height: 100%;
+    }
+    
+    .card-title {
+        flex: 1;
+    }
+    
+    .card-title h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    
+    .card-title p {
+        margin: 0;
+        font-size: 0.9rem;
+        opacity: 0.8;
+    }
+    
+    .card-content {
+        display: flex;
+        padding: 1rem;
+    }
+    
+    .adherent-info {
+        flex: 1;
+    }
+    
+    .info-item {
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #495057;
+        margin-right: 0.5rem;
+    }
+    
+    .info-value {
+        color: #212529;
+    }
+    
+    .qr-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 120px;
+    }
+    
+    #qrcode {
+        width: 100%;
+        height: 100%;
+    }
+    
+    #qrcode img {
+        width: 100%;
+        height: auto;
+    }
+    
+    .card-footer {
+        padding: 0.75rem 1rem;
+        background-color: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        font-size: 0.8rem;
+        color: #6c757d;
+        text-align: center;
+    }
+    
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        
+        #adherentCard, #adherentCard * {
+            visibility: visible;
+        }
+        
+        #adherentCard {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            box-shadow: none;
+            border: none;
+        }
+        
+        .modal-header, .modal-footer {
+            display: none;
+        }
+    }
+</style>
+
+<script>
+    // JavaScript pour générer la carte adhérent avec QR code
+    function generateQRCard(code, nom, prenom, id) {
+        console.log('Génération de carte pour:', code, nom, prenom);
+        
+        try {
+            // Mettre à jour les informations de la carte
+            document.getElementById('cardNom').textContent = nom;
+            document.getElementById('cardPrenom').textContent = prenom;
+            document.getElementById('cardCode').textContent = code;
+            
+            // Générer le QR code en utilisant un service en ligne
+            const qrcodeContainer = document.getElementById('qrcode');
+            console.log('Container QR code trouvé:', qrcodeContainer !== null);
+            
+            if (qrcodeContainer) {
+                qrcodeContainer.innerHTML = ''; // Vider le conteneur
+                
+                // Utiliser le service QR Code API pour générer l'image
+                const qrImg = document.createElement('img');
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(code)}`;
+                qrImg.alt = 'QR Code';
+                qrImg.style.width = '100px';
+                qrImg.style.height = '100px';
+                qrImg.onload = function() {
+                    console.log('QR code chargé avec succès');
+                };
+                qrImg.onerror = function() {
+                    console.error('Erreur lors du chargement du QR code');
+                    // Créer un élément de secours
+                    const fallbackElement = document.createElement('div');
+                    fallbackElement.textContent = code;
+                    fallbackElement.style.padding = '10px';
+                    fallbackElement.style.border = '1px solid #ccc';
+                    fallbackElement.style.textAlign = 'center';
+                    qrcodeContainer.innerHTML = '';
+                    qrcodeContainer.appendChild(fallbackElement);
+                };
+                
+                qrcodeContainer.appendChild(qrImg);
+            } else {
+                console.error('Container QR code non trouvé');
+            }
+            
+            // Définir le lien de téléchargement PDF côté serveur
+            const pdfBtn = document.getElementById('btnDownloadPdf');
+            if (pdfBtn) {
+                pdfBtn.href = `{% url 'bibliothequaire:adherent_card_pdf' 0 %}`.replace('/0/', `/${id}/`);
+            }
+
+            // Afficher le modal
+            openQRCardModal();
+        } catch (error) {
+            console.error('Erreur lors de la génération de la carte:', error);
+            alert('Une erreur est survenue lors de la génération de la carte. Veuillez réessayer.');
+        }
+    }
+    
+    // Fonction pour ouvrir le modal
+    function openQRCardModal() {
+        const modal = document.getElementById('qrCardModal');
+        modal.style.display = 'block';
+        modal.classList.add('show');
+        document.body.classList.add('modal-open');
+        
+        // Créer un overlay pour le fond
+        const modalBackdrop = document.createElement('div');
+        modalBackdrop.className = 'modal-backdrop fade show';
+        document.body.appendChild(modalBackdrop);
+    }
+    
+    // Fonction pour fermer le modal
+    function closeQRCardModal() {
+        const modal = document.getElementById('qrCardModal');
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+        document.body.classList.remove('modal-open');
+        
+        // Supprimer l'overlay
+        const modalBackdrop = document.querySelector('.modal-backdrop');
+        if (modalBackdrop) {
+            modalBackdrop.remove();
+        }
+    }
+    
+    // Fonction pour générer et télécharger la carte en PDF
+    function printAdherentCard() {
+        // Récupérer les informations de l'adhérent
+        const nom = document.getElementById('cardNom').textContent;
+        const prenom = document.getElementById('cardPrenom').textContent;
+        
+        // Afficher un message de chargement
+        const btnPrint = document.querySelector('.btn-print');
+        const originalText = btnPrint.innerHTML;
+        btnPrint.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Génération PDF...';
+        btnPrint.disabled = true;
+        
+        // Préparer la carte pour la capture
+        const card = document.getElementById('adherentCard');
+        const cardClone = card.cloneNode(true);
+        
+        // Supprimer les boutons du clone pour la capture
+        const modalFooter = cardClone.querySelector('.modal-footer');
+        if (modalFooter) modalFooter.style.display = 'none';
+        
+        const modalHeader = cardClone.querySelector('.modal-header');
+        if (modalHeader) modalHeader.style.display = 'none';
+        
+        // Créer un conteneur temporaire pour la capture
+        const tempContainer = document.createElement('div');
+        tempContainer.style.position = 'absolute';
+        tempContainer.style.left = '-9999px';
+        tempContainer.style.top = '-9999px';
+        tempContainer.style.width = '400px';
+        tempContainer.appendChild(cardClone);
+        document.body.appendChild(tempContainer);
+        
+        // Utiliser html2canvas pour convertir la carte en image
+        html2canvas(cardClone, {
+            scale: 2, // Meilleure qualité
+            useCORS: true, // Permettre le chargement d'images externes
+            allowTaint: true,
+            backgroundColor: '#ffffff'
+        }).then(function(canvas) {
+            try {
+                // Créer un PDF avec jsPDF
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a6' // Format carte postale
+                });
+                
+                // Ajouter l'image au PDF
+                const imgData = canvas.toDataURL('image/png');
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+                const imgWidth = canvas.width;
+                const imgHeight = canvas.height;
+                const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                const imgY = 10;
+                
+                pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+                
+                // Télécharger le PDF
+                pdf.save(`Carte_Adherent_${nom}_${prenom}.pdf`);
+                
+                // Restaurer le bouton
+                btnPrint.innerHTML = originalText;
+                btnPrint.disabled = false;
+                
+                // Nettoyer
+                document.body.removeChild(tempContainer);
+            } catch (error) {
+                console.error('Erreur lors de la génération du PDF:', error);
+                alert('Une erreur est survenue lors de la génération du PDF. Veuillez réessayer.');
+                
+                // Restaurer le bouton en cas d'erreur
+                btnPrint.innerHTML = originalText;
+                btnPrint.disabled = false;
+                
+                // Nettoyer
+                document.body.removeChild(tempContainer);
+            }
+        }).catch(function(error) {
+            console.error('Erreur lors de la capture de la carte:', error);
+            alert('Une erreur est survenue lors de la génération du PDF. Veuillez réessayer.');
+            
+            // Restaurer le bouton en cas d'erreur
+            btnPrint.innerHTML = originalText;
+            btnPrint.disabled = false;
+            
+            // Nettoyer
+            document.body.removeChild(tempContainer);
+        });
+    }
+    
+    // Fermer le modal quand on clique en dehors
+    window.addEventListener('click', function(event) {
+        const modal = document.getElementById('qrCardModal');
+        if (event.target === modal) {
+            closeQRCardModal();
+        }
+    });
+</script>
+{% endblock %}

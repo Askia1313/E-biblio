@@ -1,0 +1,361 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Détail de l'emprunt{% endblock %}
+
+{% block content %}
+<style>
+    /* Styles spécifiques pour la page de détail d'emprunt */
+    .page-emprunt-detail {
+        padding: 20px;
+    }
+    
+    .info-card {
+        background-color: #fff;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .info-card-header {
+        background-color: #f8f9fa;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .info-card-header h5 {
+        margin: 0;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .info-card-body {
+        padding: 20px;
+    }
+    
+    .text-muted {
+        color: #6c757d;
+    }
+    
+    .badge {
+        padding: 6px 10px;
+        font-weight: 500;
+        border-radius: 4px;
+    }
+    
+    .btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-info {
+        border-width: 2px;
+        font-weight: 500;
+        padding: 6px 12px;
+        transition: all 0.3s;
+    }
+    
+    .btn-outline-primary:hover, .btn-outline-secondary:hover, .btn-outline-success:hover, .btn-outline-info:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .book-cover {
+        border-radius: 6px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: transform 0.3s;
+    }
+    
+    .book-cover:hover {
+        transform: scale(1.03);
+    }
+    
+    .adherent-avatar {
+        width: 100px;
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f8f9fa;
+        border-radius: 50%;
+        margin: 0 auto 20px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .adherent-info {
+        margin-bottom: 15px;
+    }
+    
+    .adherent-info i {
+        width: 20px;
+        color: #6c757d;
+    }
+    
+    .list-group-item {
+        border-left: none;
+        border-right: none;
+        padding: 12px 20px;
+        transition: background-color 0.2s;
+    }
+    
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .list-group-item:first-child {
+        border-top: none;
+    }
+    
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+</style>
+<div class="container-fluid page-emprunt-detail">
+    <!-- En-tête de la page -->
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Détail de l'emprunt #{{ emprunt.id }}</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-tachometer-alt"></i> Tableau de bord
+                </a>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-list"></i> Liste des emprunts
+                </a>
+                {% if emprunt.status == 'active' or emprunt.status == 'overdue' %}
+                    <a href="{% url 'bibliothequaire:emprunt_return' emprunt.id %}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-undo"></i> Retour du livre
+                    </a>
+                    {% if emprunt.status == 'active' and emprunt.extended_count < 2 %}
+                        <a href="{% url 'bibliothequaire:emprunt_extend' emprunt.id %}" class="btn btn-sm btn-outline-info">
+                            <i class="fas fa-calendar-plus"></i> Prolonger
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="text-muted">
+                {{ current_date|date:"d/m/Y" }} - {{ current_time|time:"H:i" }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="row">
+        <!-- Informations sur l'emprunt -->
+        <div class="col-md-8">
+            <div class="info-card mb-4">
+                <div class="info-card-header">
+                    <h5 class="mb-0">Informations sur l'emprunt</h5>
+                </div>
+                <div class="info-card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Statut</h6>
+                            <p>
+                                {% if emprunt.status == 'active' %}
+                                    <span class="badge bg-success">En cours</span>
+                                {% elif emprunt.status == 'overdue' %}
+                                    <span class="badge bg-danger">En retard</span>
+                                {% elif emprunt.status == 'returned' %}
+                                    <span class="badge bg-info">Retourné</span>
+                                {% elif emprunt.status == 'lost' %}
+                                    <span class="badge bg-dark">Perdu</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">ID de l'emprunt</h6>
+                            <p>{{ emprunt.id }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Date d'emprunt</h6>
+                            <p>{{ emprunt.borrowed_date|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Date d'échéance</h6>
+                            <p>
+                                {% if emprunt.status == 'overdue' %}
+                                    <span class="text-danger fw-bold">{{ emprunt.due_date|date:"d/m/Y" }}</span>
+                                {% else %}
+                                    {{ emprunt.due_date|date:"d/m/Y" }}
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    {% if emprunt.returned_date %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Date de retour</h6>
+                            <p>{{ emprunt.returned_date|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Retourné à</h6>
+                            <p>{{ emprunt.returned_to_staff.prenom }} {{ emprunt.returned_to_staff.nom }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Prolongations</h6>
+                            <p>{{ emprunt.extended_count }} / 2</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Emprunt traité par</h6>
+                            <p>{{ emprunt.borrowed_by_staff.prenom }} {{ emprunt.borrowed_by_staff.nom }}</p>
+                        </div>
+                    </div>
+                    {% if emprunt.late_fee > 0 %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Frais de retard</h6>
+                            <p class="text-danger fw-bold">{{ emprunt.late_fee }} €</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if emprunt.notes %}
+                    <div class="row">
+                        <div class="col-md-12">
+                            <h6 class="text-muted">Notes</h6>
+                            <p>{{ emprunt.notes }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Livre emprunté -->
+            <div class="info-card mb-4">
+                <div class="info-card-header">
+                    <h5 class="mb-0">Livre emprunté</h5>
+                </div>
+                <div class="info-card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            {% if emprunt.book.image_couverture %}
+                                <img src="{{ emprunt.book.image_couverture.url }}" alt="{{ emprunt.book.titre }}" class="img-fluid rounded book-cover">
+                            {% else %}
+                                <div class="bg-light text-center p-4 rounded">
+                                    <i class="fas fa-book fa-4x text-secondary"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-9">
+                            <h4>
+                                {% if emprunt.book.id %}
+                                    <a href="{% url 'bibliothequaire:livre_detail' emprunt.book.id %}">{{ emprunt.book.titre }}</a>
+                                {% else %}
+                                    {{ emprunt.book.titre|default:"Livre inconnu" }}
+                                {% endif %}
+                            </h4>
+                            <p class="text-muted">
+                                {% for auteur in emprunt.book.auteurs.all %}
+                                    {{ auteur.first_name }} {{ auteur.last_name }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                            <div class="mb-2">
+                                <strong>ISBN:</strong> {{ emprunt.book.isbn|default:"N/A" }}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Catégorie:</strong> {{ emprunt.book.categorie.nom|default:"Non catégorisé" }}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Éditeur:</strong> {{ emprunt.book.editeur.name|default:"Non spécifié" }}
+                            </div>
+                            <div class="mb-2">
+                                <strong>Année de publication:</strong> {{ emprunt.book.date_publication.year|default:"Non spécifiée" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations sur l'adhérent -->
+        <div class="col-md-4">
+            <div class="info-card mb-4">
+                <div class="info-card-header">
+                    <h5 class="mb-0">Adhérent</h5>
+                </div>
+                <div class="info-card-body">
+                    <div class="text-center mb-3">
+                        <div class="adherent-avatar">
+                            <i class="fas fa-user fa-3x text-secondary"></i>
+                        </div>
+                    </div>
+                    <h4 class="text-center">
+                        <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}">
+                            {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                        </a>
+                    </h4>
+                    <p class="text-center text-muted">{{ emprunt.user.code_lecteur }}</p>
+                    <hr>
+                    <div class="adherent-info">
+                        <strong><i class="fas fa-phone me-2"></i> Téléphone:</strong>
+                        <span>{{ emprunt.user.telephone|default:"Non renseigné" }}</span>
+                    </div>
+                    <div class="adherent-info">
+                        <strong><i class="fas fa-envelope me-2"></i> Email:</strong>
+                        <span>{{ emprunt.user.email|default:"Non renseigné" }}</span>
+                    </div>
+                    <div class="adherent-info">
+                        <strong><i class="fas fa-map-marker-alt me-2"></i> Ville:</strong>
+                        <span>{{ emprunt.user.ville|default:"Non renseignée" }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="btn btn-outline-primary">
+                            <i class="fas fa-user"></i> Voir le profil complet
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Autres emprunts de l'adhérent -->
+            <div class="info-card">
+                <div class="info-card-header">
+                    <h5 class="mb-0">Autres emprunts de l'adhérent</h5>
+                </div>
+                <div class="info-card-body">
+                    {% with autres_emprunts=emprunt.user.borrowings.all|dictsortreversed:"borrowed_date" %}
+                        {% if autres_emprunts|length > 1 %}
+                            <ul class="list-group list-group-flush">
+                                {% for autre in autres_emprunts %}
+                                    {% if autre.id != emprunt.id %}
+                                        <li class="list-group-item">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <a href="{% url 'bibliothequaire:emprunt_detail' autre.id %}">
+                                                        {{ autre.book.titre|truncatechars:30 }}
+                                                    </a>
+                                                    <br>
+                                                    <small class="text-muted">
+                                                        Emprunté le {{ autre.borrowed_date|date:"d/m/Y" }}
+                                                    </small>
+                                                </div>
+                                                <div>
+                                                    {% if autre.status == 'active' %}
+                                                        <span class="badge bg-success">En cours</span>
+                                                    {% elif autre.status == 'overdue' %}
+                                                        <span class="badge bg-danger">En retard</span>
+                                                    {% elif autre.status == 'returned' %}
+                                                        <span class="badge bg-info">Retourné</span>
+                                                    {% elif autre.status == 'lost' %}
+                                                        <span class="badge bg-dark">Perdu</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-muted text-center">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Aucun autre emprunt pour cet adhérent.
+                            </p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

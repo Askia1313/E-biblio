@@ -1,0 +1,209 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Supprimer une Catégorie</h1>
+        <div class="header-actions">
+            <a href="{% url 'bibliothequaire:categorie_detail' categorie.id %}" class="btn-back">
+                ← Retour aux détails
+            </a>
+        </div>
+    </header>
+
+    <!-- Confirmation de suppression -->
+    <div class="delete-confirmation">
+        <div class="warning-icon">⚠️</div>
+        
+        <h2>Êtes-vous sûr de vouloir supprimer cette catégorie ?</h2>
+        
+        <div class="category-info">
+            <div class="category-icon">
+                {% if categorie.icon %}
+                <span>{{ categorie.icon }}</span>
+                {% else %}
+                <span>📑</span>
+                {% endif %}
+            </div>
+            
+            <div class="category-details">
+                <h3>{{ categorie.nom }}</h3>
+                
+                {% if categorie.parent %}
+                <p class="parent-category">
+                    Catégorie parente : <a href="{% url 'bibliothequaire:categorie_detail' categorie.parent.id %}">{{ categorie.parent.nom }}</a>
+                </p>
+                {% else %}
+                <p class="parent-category">Catégorie principale</p>
+                {% endif %}
+                
+                <p class="book-count">{{ categorie.books.count }} livre(s) associé(s)</p>
+            </div>
+        </div>
+        
+        <div class="warning-message">
+            <p><strong>Attention :</strong> Cette action aura les conséquences suivantes :</p>
+            <ul>
+                {% if categorie.books.count > 0 %}
+                <li>Les <strong>{{ categorie.books.count }} livre(s)</strong> associés à cette catégorie perdront cette association.</li>
+                {% endif %}
+                
+                {% if categorie.children.count > 0 %}
+                <li>Les <strong>{{ categorie.children.count }} sous-catégorie(s)</strong> seront déplacées au niveau supérieur ou rattachées à la catégorie parente.</li>
+                {% endif %}
+            </ul>
+        </div>
+        
+        <div class="confirmation-actions">
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn-delete">Confirmer la suppression</button>
+            </form>
+            <a href="{% url 'bibliothequaire:categorie_detail' categorie.id %}" class="btn-cancel">Annuler</a>
+        </div>
+    </div>
+</main>
+
+<style>
+    .delete-confirmation {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        text-align: center;
+    }
+    
+    .warning-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+    
+    .delete-confirmation h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        margin-bottom: 2rem;
+    }
+    
+    .category-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background-color: #f9fafb;
+        border-radius: 10px;
+    }
+    
+    .category-icon {
+        width: 80px;
+        height: 80px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e5e7eb;
+        border-radius: 15px;
+        font-size: 2.5rem;
+    }
+    
+    .category-details {
+        text-align: left;
+    }
+    
+    .category-details h3 {
+        font-size: 1.25rem;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    
+    .parent-category {
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+    
+    .parent-category a {
+        color: #2563eb;
+        text-decoration: none;
+    }
+    
+    .parent-category a:hover {
+        text-decoration: underline;
+    }
+    
+    .book-count {
+        color: #6b7280;
+    }
+    
+    .warning-message {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background-color: #fee2e2;
+        border-radius: 8px;
+        color: #b91c1c;
+        text-align: left;
+    }
+    
+    .warning-message ul {
+        margin-top: 0.5rem;
+        padding-left: 1.5rem;
+    }
+    
+    .warning-message li {
+        margin-bottom: 0.5rem;
+    }
+    
+    .confirmation-actions {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .btn-delete {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #f87171, #ef4444);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+    
+    .btn-cancel {
+        padding: 0.75rem 1.5rem;
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-cancel:hover {
+        background-color: #e5e7eb;
+    }
+    
+    @media (max-width: 640px) {
+        .category-info {
+            flex-direction: column;
+        }
+        
+        .category-details {
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}

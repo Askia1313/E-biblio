@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Vérification email requise{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-100 bg-light">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-lg border-0">
+            <div class="card-body p-4">
+                <h2 class="mb-4 text-center">Vérification de l'email</h2>
+                <p class="mb-3">Votre compte n'est pas encore vérifié.<br>
+                Adresse email : <strong>{{ user_email }}</strong></p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 mb-2">
+                        <button name="resend" type="submit" class="btn btn-primary">Renvoyer l'email de confirmation</button>
+                        <button name="cancel" type="submit" class="btn btn-outline-secondary">Annuler</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

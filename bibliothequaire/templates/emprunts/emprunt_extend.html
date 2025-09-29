@@ -1,0 +1,396 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Prolongation d'emprunt{% endblock %}
+
+{% block content %}
+<style>
+    /* Styles spécifiques pour la page de prolongation */
+    .prolongation-form {
+        background-color: #f9f9f9;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #333;
+    }
+    
+    .form-group input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 6px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+    }
+    
+    .form-group input[type="number"]:focus {
+        border-color: #4a6fdc;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(74, 111, 220, 0.2);
+    }
+    
+    .form-group textarea {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 6px;
+        font-size: 16px;
+        min-height: 100px;
+        transition: border-color 0.3s;
+    }
+    
+    .form-group textarea:focus {
+        border-color: #4a6fdc;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(74, 111, 220, 0.2);
+    }
+    
+    .form-help {
+        font-size: 14px;
+        color: #666;
+        margin-top: 5px;
+    }
+    
+    .form-error {
+        color: #e74c3c;
+        font-size: 14px;
+        margin-top: 5px;
+    }
+    
+    .preview-date-container {
+        background-color: #e8f4ff;
+        border-left: 4px solid #4a6fdc;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+    
+    .preview-date-container p {
+        margin: 0;
+        font-size: 16px;
+    }
+    
+    .preview-date-container strong {
+        color: #2c3e50;
+        font-size: 18px;
+    }
+    
+    .btn-container {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 30px;
+    }
+    
+    .btn-primary {
+        background-color: #4a6fdc;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+    
+    .btn-primary:hover {
+        background-color: #3a5bbf;
+    }
+    
+    .btn-secondary {
+        background-color: #e0e0e0;
+        color: #333;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #d0d0d0;
+    }
+    
+    .status-alert {
+        border-radius: 8px;
+        margin-bottom: 25px;
+    }
+</style>
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Prolongation d'emprunt</h1>
+        <div class="search-bar">
+            <div class="search-info">
+                <span>Emprunt #{{ emprunt.id }}</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="action-btn">
+            📊 Tableau de bord
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_list' %}" class="action-btn">
+            📃 Liste des emprunts
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="action-btn">
+            👁️ Détails
+        </a>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="content-wrapper">
+        <div class="content-grid">
+            <!-- Colonne de gauche: Informations -->
+            <div class="content-column">
+                <!-- Informations sur l'emprunt -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur l'emprunt</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">ID de l'emprunt</div>
+                                <div class="info-value">{{ emprunt.id }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Statut</div>
+                                <div class="info-value">
+                                    {% if emprunt.status == 'active' %}
+                                        <span class="status-badge status-active">{{ emprunt.status }}</span>
+                                    {% elif emprunt.status == 'overdue' %}
+                                        <span class="status-badge status-overdue">{{ emprunt.status }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Date d'emprunt</div>
+                                <div class="info-value">{{ emprunt.borrowed_date|date:"d/m/Y" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Date d'échéance actuelle</div>
+                                <div class="info-value">{{ emprunt.due_date|date:"d/m/Y" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Prolongations utilisées</div>
+                                <div class="info-value">{{ emprunt.extended_count }} / 2</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Prolongations restantes</div>
+                                <div class="info-value">
+                                    {% if emprunt.extended_count < 2 %}
+                                        <span class="text-completed">{{ remaining_prolongations }}</span>
+                                    {% else %}
+                                        <span class="text-overdue">0</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations sur le livre -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur le livre</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="book-info">
+                            <div class="book-cover">
+                                {% if emprunt.book.couverture %}
+                                    <img src="{{ emprunt.book.couverture.url }}" alt="{{ emprunt.book.titre }}">
+                                {% else %}
+                                    <div class="no-cover">
+                                        <i class="fas fa-book"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="book-details">
+                                <h4 class="book-title">{{ emprunt.book.titre }}</h4>
+                                <p class="book-author">{{ emprunt.book.auteurs_list }}</p>
+                                <p class="book-isbn">ISBN: {{ emprunt.book.isbn }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations sur l'adhérent -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur l'adhérent</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Nom complet</div>
+                                <div class="info-value">{{ emprunt.user.get_full_name }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Code adhérent</div>
+                                <div class="info-value">{{ emprunt.user.code_lecteur }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">
+                                    {% if emprunt.user.email %}
+                                        {{ emprunt.user.email }}
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Téléphone</div>
+                                <div class="info-value">
+                                    {% if emprunt.user.telephone %}
+                                        {{ emprunt.user.telephone }}
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne de droite: Formulaire -->
+            <div class="content-column">
+                <!-- Formulaire de prolongation -->
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3>Confirmation de prolongation</h3>
+                    </div>
+                    <div class="form-card-body">
+                        {% if emprunt.extended_count >= 2 %}
+                            <div class="status-alert status-alert-danger">
+                                <div class="status-alert-icon">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div class="status-alert-content">
+                                    <h4>Prolongation impossible</h4>
+                                    <p>Cet emprunt a déjà été prolongé 2 fois, ce qui est le maximum autorisé.</p>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="status-alert status-alert-info">
+                                <div class="status-alert-icon">
+                                    <i class="fas fa-info-circle"></i>
+                                </div>
+                                <div class="status-alert-content">
+                                    <h4>Informations sur la prolongation</h4>
+                                    <p>Vous pouvez personnaliser le nombre de jours de prolongation ci-dessous.</p>
+                                    <p>Après cette prolongation, il restera <strong>{{ remaining_after_prolongation }}</strong> prolongation(s) possible(s).</p>
+                                </div>
+                            </div>
+
+                            <form method="post" novalidate class="prolongation-form">
+                                {% csrf_token %}
+                                
+                                <div class="form-group">
+                                    <label for="{{ form.jours_prolongation.id_for_label }}">{{ form.jours_prolongation.label }}</label>
+                                    {{ form.jours_prolongation }}
+                                    <div class="form-help">Choisissez entre 1 et 90 jours de prolongation.</div>
+                                    {% if form.jours_prolongation.errors %}
+                                        <div class="form-error">
+                                            {% for error in form.jours_prolongation.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="preview-date-container">
+                                    <p>Nouvelle date d'échéance prévue : <strong id="preview-date">{{ new_due_date|date:"d/m/Y" }}</strong></p>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+                                    {{ form.notes }}
+                                    {% if form.notes.help_text %}
+                                        <div class="form-help">{{ form.notes.help_text }}</div>
+                                    {% endif %}
+                                    {% if form.notes.errors %}
+                                        <div class="form-error">
+                                            {% for error in form.notes.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="form-actions">
+                                    <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn btn-secondary">Annuler</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-calendar-plus"></i> Confirmer la prolongation
+                                    </button>
+                                </div>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Fonction pour mettre à jour la date prévue
+        function updatePreviewDate() {
+            const joursInput = document.getElementById('id_jours_prolongation');
+            const previewDateElement = document.getElementById('preview-date');
+            
+            if (joursInput && previewDateElement) {
+                const jours = parseInt(joursInput.value) || 14;
+                
+                // Date d'échéance actuelle
+                const currentDueDate = new Date('{{ emprunt.due_date|date:"Y-m-d" }}');
+                
+                // Ajouter les jours
+                const newDueDate = new Date(currentDueDate);
+                newDueDate.setDate(currentDueDate.getDate() + jours);
+                
+                // Formater la date (JJ/MM/AAAA)
+                const day = String(newDueDate.getDate()).padStart(2, '0');
+                const month = String(newDueDate.getMonth() + 1).padStart(2, '0');
+                const year = newDueDate.getFullYear();
+                
+                previewDateElement.textContent = `${day}/${month}/${year}`;
+            }
+        }
+        
+        // Écouter les changements sur le champ de jours
+        const joursInput = document.getElementById('id_jours_prolongation');
+        if (joursInput) {
+            joursInput.addEventListener('input', updatePreviewDate);
+            joursInput.addEventListener('change', updatePreviewDate);
+        }
+        
+        // Initialiser la date prévue
+        updatePreviewDate();
+    });
+</script>
+{% endblock %}

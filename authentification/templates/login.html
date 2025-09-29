@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Connexion - Bibliothèque{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card auth-card">
+            <div class="card-header text-center">
+                <h2 class="card-title mb-0">
+                    <i class="fas fa-sign-in-alt me-2"></i>Connexion
+                </h2>
+            </div>
+            <div class="card-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                        </div>
+                        {% if 'email_verification_needed' in message.tags %}
+                        <!-- Modal pour renvoi de mail de vérification -->
+                        <div class="modal fade" id="verificationModal" tabindex="-1" aria-labelledby="verificationModalLabel" aria-hidden="true">
+                          <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                              <div class="modal-header">
+                                <h5 class="modal-title" id="verificationModalLabel">Vérification de l'email requise</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                              </div>
+                              <div class="modal-body">
+                                Votre compte n'est pas encore vérifié.<br>
+                                Voulez-vous recevoir un nouvel email de confirmation ?
+                              </div>
+                              <div class="modal-footer">
+                                <form method="post" action="{% url 'authentification:resend_verification_email' %}">
+                                  {% csrf_token %}
+                                  <button type="submit" name="resend" class="btn btn-primary">Renvoyer l'email</button>
+                                </form>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <script>
+                        var myModal = new bootstrap.Modal(document.getElementById('verificationModal'));
+                        myModal.show();
+                        </script>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+                
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                
+                <form method="post" autocomplete="off">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <div class="form-text">{{ field.help_text }}</div>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary w-100 mb-3">
+                        <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                    </button>
+                </form>
+                
+                <div class="text-center">
+                    <p class="mb-2">
+                        <a href="{% url 'authentification:password_reset' %}" class="text-decoration-none">
+                            <i class="fas fa-key me-1"></i>Mot de passe oublié ?
+                        </a>
+                    </p>
+                    <p class="mb-2">
+                        Pas encore de compte ? 
+                        <a href="{% url 'authentification:register' %}" class="text-decoration-none fw-bold">
+                            <i class="fas fa-user-plus me-1"></i>Inscription
+                        </a>
+                    </p>
+                    <p class="mb-0">
+                        Déjà inscrit à la bibliothèque ? 
+                        <a href="{% url 'authentification:login_code_lecteur' %}" class="text-decoration-none">
+                            <i class="fas fa-id-card me-1"></i>Activer votre compte
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

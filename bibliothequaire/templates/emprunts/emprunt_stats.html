@@ -1,0 +1,240 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Statistiques des emprunts{% endblock %}
+
+{% block content %}
+<main class="main-content page-emprunt-dashboard">
+  <button class="mobile-menu" onclick="openSidebar()">Menu Principal</button>
+
+  <header class="header">
+    <h1>Statistiques des emprunts</h1>
+    <div class="search-bar">
+      <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="action-btn">⬅ Retour au dashboard</a>
+    </div>
+  </header>
+
+  <!-- KPIs principaux -->
+  <div class="stats-grid">
+    <div class="stat-card primary">
+      <div class="stat-icon"><i class="fas fa-layer-group"></i></div>
+      <div class="stat-content">
+        <h3>{{ stats.total_count }}</h3>
+        <p>Total emprunts</p>
+      </div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+      <div class="stat-content">
+        <h3>{{ overdue_rate }}%</h3>
+        <p>Taux de retard (actifs)</p>
+      </div>
+    </div>
+    <div class="stat-card success">
+      <div class="stat-icon"><i class="fas fa-undo"></i></div>
+      <div class="stat-content">
+        <h3>{{ stats.returned_today }}</h3>
+        <p>Retours aujourd'hui</p>
+      </div>
+    </div>
+    <div class="stat-card info">
+      <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+      <div class="stat-content">
+        <h3>{{ stats.borrowed_this_month }}</h3>
+        <p>Emprunts ce mois</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistiques des livres -->
+  <div class="dashboard-grid">
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-book"></i> Indicateurs livres</h2>
+      </div>
+      <div class="card-content">
+        <div class="stats-grid">
+          <div class="stat-card slate"><div class="stat-content"><h3>{{ total_exemplaires }}</h3><p>Exemplaires en circulation</p></div></div>
+          <div class="stat-card primary"><div class="stat-content"><h3>{{ books_total }}</h3><p>Total livres</p></div></div>
+          <div class="stat-card info"><div class="stat-content"><h3>{{ authors_total }}</h3><p>Auteurs</p></div></div>
+          <div class="stat-card success"><div class="stat-content"><h3>{{ categories_total }}</h3><p>Catégories</p></div></div>
+          <div class="stat-card teal"><div class="stat-content"><h3>{{ publishers_total }}</h3><p>Éditeurs</p></div></div>
+          <div class="stat-card success"><div class="stat-content"><h3>{{ available_exemplaires }}</h3><p>Exemplaires dispo</p></div></div>
+          <div class="stat-card danger"><div class="stat-content"><h3>{{ borrowed_exemplaires }}</h3><p>Exemplaires empruntés</p></div></div>
+          <div class="stat-card amber"><div class="stat-content"><h3>{{ reserved_exemplaires }}</h3><p>Exemplaires réservés</p></div></div>
+          <div class="stat-card teal"><div class="stat-content"><h3>{{ repair_exemplaires }}</h3><p>En réparation</p></div></div>
+          <div class="stat-card red"><div class="stat-content"><h3>{{ lost_exemplaires }}</h3><p>Perdus</p></div></div>
+          <div class="stat-card gray"><div class="stat-content"><h3>{{ retired_exemplaires }}</h3><p>Retirés</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-user-tie"></i> Top auteurs (par livres)</h2>
+      </div>
+      <div class="card-content">
+        <canvas id="topAuthorsChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-clock"></i> Derniers livres ajoutés</h2>
+      </div>
+      <div class="card-content">
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Titre</th>
+                <th>Auteur(s)</th>
+                <th>Ajouté le</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for livre in recent_books %}
+              <tr>
+                <td>{{ livre.titre }}</td>
+                <td>
+                  {% for a in livre.auteurs.all %}
+                    {{ a.first_name }} {{ a.last_name }}{% if not forloop.last %}, {% endif %}
+                  {% empty %}
+                    —
+                  {% endfor %}
+                </td>
+                <td>{{ livre.created_at|date:"d/m/Y" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="3">Aucun livre récent</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Graphiques -->
+  <div class="dashboard-grid">
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-chart-pie"></i> Répartition des statuts</h2>
+      </div>
+      <div class="card-content">
+        <canvas id="statusChart" height="120"></canvas>
+      </div>
+    </div>
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-chart-column"></i> Emprunts vs Retours (14 jours)</h2>
+      </div>
+      <div class="card-content">
+        <canvas id="borrowReturnChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-chart-line"></i> Tendance mensuelle (6 mois)</h2>
+      </div>
+      <div class="card-content">
+        <canvas id="monthlyTrendChart" height="120"></canvas>
+      </div>
+    </div>
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-ranking-star"></i> Livres les plus empruntés</h2>
+      </div>
+      <div class="card-content">
+        <canvas id="topBooksChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicateurs et top emprunteurs -->
+  <div class="dashboard-grid">
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-gauge-high"></i> Indicateurs complémentaires</h2>
+      </div>
+      <div class="card-content">
+        <div class="stats-grid">
+          <div class="stat-card success"><div class="stat-content"><h3>{{ total_extensions }}</h3><p>Total prolongations</p></div></div>
+          <div class="stat-card info"><div class="stat-content"><h3>{{ avg_extensions }}</h3><p>Moyenne prolongations</p></div></div>
+          <div class="stat-card primary"><div class="stat-content"><h3>{{ avg_duration_days }} j</h3><p>Durée moyenne d'emprunt</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="dashboard-card">
+      <div class="card-header">
+        <h2><i class="fas fa-users"></i> Top emprunteurs</h2>
+      </div>
+      <div class="card-content">
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr><th>Adhérent</th><th>Nb. emprunts</th></tr>
+            </thead>
+            <tbody>
+              {% for b in top_borrowers %}
+              <tr>
+                <td>{{ b.name }}</td>
+                <td>{{ b.count }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="2">Aucune donnée</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  // Quitter si Chart.js n'est pas chargé
+  if (typeof Chart === 'undefined') return;
+
+  const statusLabels = [{% for s in status_labels %}'{{ s|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  const statusValues = [{% for v in status_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  const brLabels = [{% for s in borrow_labels %}'{{ s|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  const borrowCounts = [{% for v in borrow_counts %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  const returnCounts = [{% for v in return_counts %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  const monthlyLabels = [{% for s in monthly_labels %}'{{ s|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  const monthlyValues = [{% for v in monthly_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  const topBooksLabels = [{% for s in top_books_labels %}'{{ s|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  const topBooksValues = [{% for v in top_books_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+  const topAuthorsLabels = [{% for s in top_authors_labels %}'{{ s|escapejs }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+  const topAuthorsValues = [{% for v in top_authors_values %}{{ v }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+  const colors = { blue: '#3b82f6', red: '#ef4444', green: '#10b981', teal: '#06b6d4', amber: '#f59e0b', slate: '#64748b' };
+
+  const ctxStatus = document.getElementById('statusChart');
+  if (ctxStatus) new Chart(ctxStatus, { type: 'doughnut', data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: [colors.blue, colors.red, colors.green, colors.teal, colors.amber] }] }, options: { plugins: { legend: { position: 'bottom' } }, cutout: '60%'} });
+
+  const ctxBR = document.getElementById('borrowReturnChart');
+  if (ctxBR) new Chart(ctxBR, { type: 'bar', data: { labels: brLabels, datasets: [ { label: 'Emprunts', data: borrowCounts, backgroundColor: colors.blue }, { label: 'Retours', data: returnCounts, backgroundColor: colors.green } ] }, options: { responsive: true, scales: { y: { beginAtZero: true } } } });
+
+  const ctxMonthly = document.getElementById('monthlyTrendChart');
+  if (ctxMonthly) new Chart(ctxMonthly, { type: 'line', data: { labels: monthlyLabels, datasets: [ { label: 'Emprunts / mois', data: monthlyValues, borderColor: colors.teal, backgroundColor: 'rgba(6,182,212,.15)', fill: true, tension: .3 } ] }, options: { responsive: true, scales: { y: { beginAtZero: true } } } });
+
+  const ctxTopBooks = document.getElementById('topBooksChart');
+  if (ctxTopBooks) new Chart(ctxTopBooks, { type: 'bar', data: { labels: topBooksLabels, datasets: [ { label: 'Emprunts', data: topBooksValues, backgroundColor: colors.amber } ] }, options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } } });
+
+  const ctxTopAuthors = document.getElementById('topAuthorsChart');
+  if (ctxTopAuthors) new Chart(ctxTopAuthors, { type: 'bar', data: { labels: topAuthorsLabels, datasets: [ { label: 'Livres', data: topAuthorsValues, backgroundColor: colors.slate } ] }, options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } } });
+})();
+</script>
+{% endblock %}

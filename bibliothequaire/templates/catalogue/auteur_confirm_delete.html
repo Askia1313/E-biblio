@@ -1,0 +1,201 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Supprimer un Auteur</h1>
+        <div class="header-actions">
+            <a href="{% url 'bibliothequaire:auteur_detail' auteur.id %}" class="btn-back">
+                ← Retour aux détails
+            </a>
+        </div>
+    </header>
+
+    <!-- Confirmation de suppression -->
+    <div class="delete-confirmation">
+        <div class="warning-icon">⚠️</div>
+        
+        <h2>Êtes-vous sûr de vouloir supprimer cet auteur ?</h2>
+        
+        <div class="author-info">
+            <div class="author-photo">
+                {% if auteur.photo %}
+                <img src="{{ auteur.photo.url }}" alt="{{ auteur.full_name }}">
+                {% else %}
+                <div class="no-photo">
+                    <span>👤</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="author-details">
+                <h3>{{ auteur.full_name }}</h3>
+                
+                {% if auteur.nationality %}
+                <p class="nationality">{{ auteur.nationality }}</p>
+                {% endif %}
+                
+                {% if auteur.date_of_birth %}
+                <p class="birth-date">
+                    Né(e) le {{ auteur.date_of_birth|date:"d/m/Y" }}
+                    {% if auteur.date_of_death %}
+                    - Décédé(e) le {{ auteur.date_of_death|date:"d/m/Y" }}
+                    {% endif %}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="warning-message">
+            <p><strong>Attention :</strong> Cet auteur est associé à <strong>{{ auteur.books.count }} livre(s)</strong> dans la bibliothèque.</p>
+            <p>La suppression de cet auteur entraînera la dissociation de tous ses livres. Les livres ne seront pas supprimés, mais ils n'auront plus cet auteur associé.</p>
+        </div>
+        
+        <div class="confirmation-actions">
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn-delete">Confirmer la suppression</button>
+            </form>
+            <a href="{% url 'bibliothequaire:auteur_detail' auteur.id %}" class="btn-cancel">Annuler</a>
+        </div>
+    </div>
+</main>
+
+<style>
+    .delete-confirmation {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        text-align: center;
+    }
+    
+    .warning-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+    
+    .delete-confirmation h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        margin-bottom: 2rem;
+    }
+    
+    .author-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background-color: #f9fafb;
+        border-radius: 10px;
+    }
+    
+    .author-photo {
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+    }
+    
+    .author-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .no-photo {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e5e7eb;
+        border-radius: 50%;
+        font-size: 3rem;
+        color: #6b7280;
+    }
+    
+    .author-details {
+        text-align: left;
+    }
+    
+    .author-details h3 {
+        font-size: 1.25rem;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    
+    .nationality {
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+    
+    .birth-date {
+        color: #6b7280;
+    }
+    
+    .warning-message {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background-color: #fee2e2;
+        border-radius: 8px;
+        color: #b91c1c;
+    }
+    
+    .confirmation-actions {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .btn-delete {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #f87171, #ef4444);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+    
+    .btn-cancel {
+        padding: 0.75rem 1.5rem;
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-cancel:hover {
+        background-color: #e5e7eb;
+    }
+    
+    @media (max-width: 640px) {
+        .author-info {
+            flex-direction: column;
+        }
+        
+        .author-details {
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}

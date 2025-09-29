@@ -1,0 +1,505 @@
+{% extends 'lecteur/base.html' %}
+
+{% block title %}{{ livre.titre }}{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1><i class="fas fa-book-open"></i> Détail du livre</h1>
+    <p>Informations complètes sur ce livre</p>
+</div>
+
+<div class="grid grid-2">
+    <!-- Image et actions -->
+    <div class="card">
+        <div class="card-body" style="text-align: center;">
+            <div style="height: 300px; background: #f8fafc; display: flex; align-items: center; justify-content: center; border-radius: 12px; margin-bottom: 1.5rem;">
+                {% if livre.image_couverture %}
+                    <img src="{{ livre.image_couverture.url }}" alt="{{ livre.titre }}" 
+                         style="max-width: 100%; max-height: 100%; border-radius: 8px;">
+                {% else %}
+                    <i class="fas fa-book" style="font-size: 4rem; color: #667eea;"></i>
+                {% endif %}
+            </div>
+            
+            <!-- Actions -->
+            <div style="margin-bottom: 1rem;">
+                {% if emprunt_actif %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        Vous avez déjà emprunté ce livre
+                    </div>
+                {% elif reservation_existante %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-clock"></i>
+                        Vous avez déjà une réservation pour ce livre
+                    </div>
+                    <a href="{% url 'lecteur:mes_reservations' %}" class="btn btn-secondary" style="width: 100%;">
+                        <i class="fas fa-eye"></i> Voir mes réservations
+                    </a>
+                {% elif peut_reserver %}
+                    <a href="{% url 'lecteur:reserver_livre' livre.pk %}" class="btn btn-success" style="width: 100%;">
+                        <i class="fas fa-bookmark"></i> Réserver ce livre
+                    </a>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Ce livre n'est pas disponible
+                    </div>
+                {% endif %}
+                
+                <a href="{% url 'lecteur:catalogue' %}" class="btn btn-secondary" style="width: 100%;">
+                    <i class="fas fa-arrow-left"></i> Retour au catalogue
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Informations du livre -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-info-circle"></i> Informations</h3>
+        </div>
+        <div class="card-body">
+            <div style="margin-bottom: 1rem;">
+                <div style="margin-bottom: 1rem;">
+                    <h2 style="color: #333; font-size: 1.5rem; margin-bottom: 0.5rem;">{{ livre.titre }}</h2>
+                    {% if livre.sous_titre %}
+                        <h3 style="color: #666; font-size: 1.1rem; font-weight: 400; margin-bottom: 1rem;">{{ livre.sous_titre }}</h3>
+                    {% endif %}
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Auteur(s):</span>
+                    <span style="color: #333;">{{ livre.authors_list }}</span>
+                </div>
+
+                {% if livre.categorie %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Catégorie:</span>
+                    <span class="badge badge-info">{{ livre.categorie.nom }}</span>
+                </div>
+                {% endif %}
+
+                {% if livre.editeur %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Éditeur:</span>
+                    <span style="color: #333;">{{ livre.editeur.name }}</span>
+                </div>
+                {% endif %}
+
+                {% if livre.isbn %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">ISBN:</span>
+                    <span style="color: #333; font-family: monospace;">{{ livre.isbn }}</span>
+                </div>
+                {% endif %}
+
+                {% if livre.date_publication %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Date de publication:</span>
+                    <span style="color: #333;">{{ livre.date_publication|date:"d/m/Y" }}</span>
+                </div>
+                {% endif %}
+
+                {% if livre.nombre_de_pages %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Nombre de pages:</span>
+                    <span style="color: #333;">{{ livre.nombre_de_pages }}</span>
+                </div>
+                {% endif %}
+
+                {% if livre.language %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Langue:</span>
+                    <span style="color: #333;">{{ livre.language.name }}</span>
+                </div>
+                {% endif %}
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Disponibilité:</span>
+                    {% if livre.is_available %}
+                        <span class="badge badge-success">Disponible</span>
+                    {% else %}
+                        <span class="badge badge-warning">Indisponible</span>
+                    {% endif %}
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+                    <span style="font-weight: 600; color: #555;">Exemplaires:</span>
+                    <span style="color: #333;">{{ livre.quantite }} exemplaire{{ livre.quantite|pluralize }}</span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+                    <span style="font-weight: 600; color: #555;">Note moyenne:</span>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div class="stars-display">
+                            {% for i in "12345" %}
+                                {% if livre.note_moyenne >= forloop.counter %}
+                                    <i class="fas fa-star" style="color: #ffd700;"></i>
+                                {% elif livre.note_moyenne >= forloop.counter|add:"-0.5" %}
+                                    <i class="fas fa-star-half-alt" style="color: #ffd700;"></i>
+                                {% else %}
+                                    <i class="far fa-star" style="color: #ddd;"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span style="color: #333;">{{ livre.note_moyenne|floatformat:1 }}/5 ({{ livre.note_count }} avis)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Description -->
+{% if livre.description or livre.resume %}
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-align-left"></i> Description</h3>
+    </div>
+    <div class="card-body">
+        {% if livre.resume %}
+            <div style="margin-bottom: 1.5rem;">
+                <h4 style="color: #333; margin-bottom: 1rem;">Résumé</h4>
+                <p style="color: #666; line-height: 1.6;">{{ livre.resume }}</p>
+            </div>
+        {% endif %}
+        
+        {% if livre.description %}
+            <div>
+                <h4 style="color: #333; margin-bottom: 1rem;">Description détaillée</h4>
+                <p style="color: #666; line-height: 1.6;">{{ livre.description }}</p>
+            </div>
+        {% endif %}
+        
+        {% if not livre.description and not livre.resume %}
+            <p style="color: #999; text-align: center; padding: 2rem;">Aucune description disponible pour ce livre.</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Section Évaluation et Commentaires -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-comments"></i> Évaluations et Commentaires</h3>
+    </div>
+    <div class="card-body">
+        <!-- Section Noter le livre -->
+        <div style="margin-bottom: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+            <h4 style="color: #333; margin-bottom: 1rem;"><i class="fas fa-star"></i> Noter ce livre</h4>
+            
+            {% if user_note %}
+                <p style="color: #666; margin-bottom: 1rem;">Votre note : 
+                    <span class="stars-display">
+                        {% for i in "12345" %}
+                            {% if user_note.note >= forloop.counter %}
+                                <i class="fas fa-star" style="color: #ffd700;"></i>
+                            {% else %}
+                                <i class="far fa-star" style="color: #ddd;"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </span>
+                </p>
+            {% endif %}
+            
+            <form method="post" action="{% url 'lecteur:noter_livre' livre.pk %}" class="rating-form">
+                {% csrf_token %}
+                <div class="star-rating" style="margin-bottom: 1rem;">
+                    {% for i in "54321" %}
+                        <input type="radio" id="star{{ i }}" name="note" value="{{ i }}" {% if user_note and user_note.note == i|add:0 %}checked{% endif %}>
+                        <label for="star{{ i }}" class="star"><i class="fas fa-star"></i></label>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> {% if user_note %}Modifier ma note{% else %}Noter ce livre{% endif %}
+                </button>
+            </form>
+        </div>
+
+        <!-- Section Liker le livre -->
+        <div style="margin-bottom: 2rem; text-align: center;">
+            <form method="post" action="{% url 'lecteur:liker_livre' livre.pk %}" class="like-form" style="display: inline-block;">
+                {% csrf_token %}
+                <button type="submit" class="btn-like {% if user_like %}liked{% endif %}" style="background: none; border: none; font-size: 2rem; cursor: pointer; transition: all 0.3s ease;">
+                    <i class="{% if user_like %}fas{% else %}far{% endif %} fa-heart"></i>
+                </button>
+            </form>
+            <p style="color: #666; margin-top: 0.5rem;">{{ likes_count }} j'aime</p>
+        </div>
+
+        <!-- Section Commenter -->
+        <div style="margin-bottom: 2rem; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+            <h4 style="color: #333; margin-bottom: 1rem;"><i class="fas fa-comment"></i> Votre avis</h4>
+            
+            <form method="post" action="{% url 'lecteur:commenter_livre' livre.pk %}" class="comment-form">
+                {% csrf_token %}
+                <textarea name="commentaire" placeholder="Partagez votre avis sur ce livre..." 
+                          style="width: 100%; padding: 1rem; border: 1px solid #ddd; border-radius: 8px; min-height: 100px; resize: vertical;">{% if user_commentaire %}{{ user_commentaire.contenu }}{% endif %}</textarea>
+                <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">
+                    <i class="fas fa-paper-plane"></i> {% if user_commentaire %}Modifier mon commentaire{% else %}Publier mon avis{% endif %}
+                </button>
+            </form>
+        </div>
+
+        <!-- Affichage des commentaires -->
+        {% if commentaires %}
+        <div>
+            <h4 style="color: #333; margin-bottom: 1.5rem;"><i class="fas fa-comments"></i> Avis des lecteurs ({{ commentaires.count }})</h4>
+            {% for commentaire in commentaires %}
+                <div style="padding: 1.5rem; border: 1px solid #f0f0f0; border-radius: 8px; margin-bottom: 1rem; background: white;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <strong style="color: #333;">{{ commentaire.user.get_full_name|default:commentaire.user.username }}</strong>
+                        <small style="color: #666;">{{ commentaire.created_at|date:"d/m/Y à H:i" }}</small>
+                    </div>
+                    <p style="color: #555; line-height: 1.6; margin: 0;">{{ commentaire.contenu }}</p>
+                </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            <div style="text-align: center; padding: 2rem; color: #666;">
+                <i class="fas fa-comment-slash" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+                <p>Aucun commentaire pour l'instant. Soyez le premier à donner votre avis !</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tags -->
+{% if livre.tags %}
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-tags"></i> Mots-clés</h3>
+    </div>
+    <div class="card-body">
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            {% for tag in livre.tags %}
+                <span class="badge badge-info">{{ tag }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Statistiques -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-chart-bar"></i> Statistiques</h3>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: #667eea;">{{ livre.view_count }}</div>
+                <div style="color: #666; font-size: 0.9rem;">Consultations</div>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: #10b981;">{{ livre.note_moyenne|floatformat:1 }}/5</div>
+                <div style="color: #666; font-size: 0.9rem;">Note moyenne</div>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: #f59e0b;">{{ livre.note_count }}</div>
+                <div style="color: #666; font-size: 0.9rem;">Avis</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Styles pour les étoiles de notation */
+.star-rating {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.2rem;
+}
+
+.star-rating input {
+    display: none;
+}
+
+.star-rating label {
+    font-size: 1.5rem;
+    color: #ddd;
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.star-rating label:hover,
+.star-rating label:hover ~ label,
+.star-rating input:checked ~ label {
+    color: #ffd700;
+}
+
+.star-rating label:hover {
+    transform: scale(1.1);
+}
+
+/* Styles pour le bouton like */
+.btn-like {
+    color: #ddd;
+    transition: all 0.3s ease;
+}
+
+.btn-like:hover {
+    color: #ff6b6b;
+    transform: scale(1.1);
+}
+
+.btn-like.liked {
+    color: #ff6b6b;
+    animation: heartBeat 0.6s ease-in-out;
+}
+
+@keyframes heartBeat {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.2); }
+    50% { transform: scale(1); }
+    75% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* Styles pour les étoiles d'affichage */
+.stars-display {
+    display: flex;
+    gap: 0.1rem;
+}
+
+.stars-display i {
+    font-size: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+    
+    .star-rating label {
+        font-size: 1.2rem;
+    }
+    
+    .btn-like {
+        font-size: 1.5rem;
+    }
+}
+
+/* Animation pour les formulaires AJAX */
+.rating-form, .comment-form, .like-form {
+    transition: opacity 0.3s ease;
+}
+
+.rating-form.loading, .comment-form.loading, .like-form.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Gestion AJAX pour les notes
+    const ratingForm = document.querySelector('.rating-form');
+    if (ratingForm) {
+        ratingForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Mettre à jour l'affichage de la note moyenne
+                    const noteDisplay = document.querySelector('.stars-display');
+                    if (noteDisplay) {
+                        location.reload(); // Recharger pour voir les changements
+                    }
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Une erreur est survenue');
+            });
+        });
+    }
+    
+    // Gestion AJAX pour les likes
+    const likeForm = document.querySelector('.like-form');
+    if (likeForm) {
+        likeForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const heartIcon = this.querySelector('i');
+            const likeCount = document.querySelector('.like-form + p');
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const button = this.querySelector('.btn-like');
+                    if (data.liked) {
+                        heartIcon.className = 'fas fa-heart';
+                        button.classList.add('liked');
+                    } else {
+                        heartIcon.className = 'far fa-heart';
+                        button.classList.remove('liked');
+                    }
+                    likeCount.textContent = data.likes_count + ' j\'aime';
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+            });
+        });
+    }
+    
+    // Gestion AJAX pour les commentaires
+    const commentForm = document.querySelector('.comment-form');
+    if (commentForm) {
+        commentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload(); // Recharger pour voir le nouveau commentaire
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Une erreur est survenue');
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

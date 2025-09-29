@@ -1,0 +1,198 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Liste des emprunts{% endblock %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Liste des emprunts</h1>
+        <div class="search-bar">
+            <form method="get" action="{% url 'bibliothequaire:emprunt_list' %}">
+                <input type="text" name="search" placeholder="Rechercher par livre, adhérent..." value="{{ search|default:'' }}">
+                <button type="submit" class="search-btn">🔍</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:emprunt_create' %}" class="action-btn">
+            ➕ Nouvel emprunt
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="action-btn">
+            📊 Tableau de bord
+        </a>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </div>
+    
+    <!-- Filtres -->
+    <div class="filter-section">
+        <form method="get" class="filter-form">
+            <div class="filter-group">
+                <select name="status" class="filter-select">
+                    <option value="" {% if not status %}selected{% endif %}>Tous les statuts</option>
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>En cours</option>
+                    <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>En retard</option>
+                    <option value="returned" {% if status == 'returned' %}selected{% endif %}>Retournés</option>
+                    <option value="extended" {% if status == 'extended' %}selected{% endif %}>Prolongés</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <select name="sort" class="filter-select">
+                    <option value="date_desc" {% if sort == 'date_desc' %}selected{% endif %}>Date (récent → ancien)</option>
+                    <option value="date_asc" {% if sort == 'date_asc' %}selected{% endif %}>Date (ancien → récent)</option>
+                    <option value="adherent" {% if sort == 'adherent' %}selected{% endif %}>Adhérent (A-Z)</option>
+                    <option value="book" {% if sort == 'book' %}selected{% endif %}>Livre (A-Z)</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <button type="submit" class="filter-button">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Liste des emprunts -->
+    <div class="table-section">
+        <div class="table-header">
+            <h2 class="table-title">Liste des emprunts</h2>
+            {% if search %}
+            <div class="search-results">
+                <span>Résultats pour "{{ search }}"</span>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}" class="reset-search">Réinitialiser</a>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if page_obj %}
+        <div class="data-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Adhérent</th>
+                        <th>Livre</th>
+                        <th>Date d'emprunt</th>
+                        <th>Date d'échéance</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                            {% for emprunt in page_obj %}
+                                <tr>
+                                    <td class="id-cell">{{ emprunt.id }}</td>
+                                    <td class="user-cell">
+                                        <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="user-link">
+                                            {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                                        </a>
+                                        <div class="user-code">{{ emprunt.user.code_lecteur }}</div>
+                                    </td>
+                                    <td class="book-cell">
+                                        {% if emprunt.exemplaire and emprunt.exemplaire.livre %}
+                                            <a href="{% url 'bibliothequaire:livre_detail' emprunt.exemplaire.livre.id %}" class="book-link">
+                                                {{ emprunt.exemplaire.livre.titre }}
+                                            </a>
+                                        {% else %}
+                                            {{ emprunt.exemplaire.livre.titre|default:"Livre inconnu" }}
+                                        {% endif %}
+                                        <div class="book-isbn">Code: {{ emprunt.exemplaire.code_exemplaire|default:"N/A" }}</div>
+                                    </td>
+                                    <td class="date-cell">{{ emprunt.borrowed_date|date:"d/m/Y" }}</td>
+                                    <td class="date-cell">
+                                        {% if emprunt.status == 'overdue' %}
+                                            <span class="overdue-date">{{ emprunt.due_date|date:"d/m/Y" }}</span>
+                                        {% else %}
+                                            {{ emprunt.due_date|date:"d/m/Y" }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="status-cell">
+                                        {% if emprunt.status == 'active' %}
+                                            <span class="status-badge active">En cours</span>
+                                        {% elif emprunt.status == 'overdue' %}
+                                            <span class="status-badge overdue">En retard</span>
+                                        {% elif emprunt.status == 'returned' %}
+                                            <span class="status-badge returned">Retourné</span>
+                                            <div class="returned-date">{{ emprunt.returned_date|date:"d/m/Y" }}</div>
+                                        {% elif emprunt.status == 'lost' %}
+                                            <span class="status-badge lost">Perdu</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="actions-cell">
+                                        <div class="action-buttons">
+                                             {% if emprunt.status == 'active' %}
+                                                 <a href="{% url 'bibliothequaire:emprunt_extend' emprunt.id %}" class="action-button extend" title="Prolonger">
+                                                     <i class="fas fa-calendar-plus"></i>
+                                                 </a>
+                                             {% endif %}
+                                             <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="action-button view" title="Voir les détails">
+                                                 <i class="fas fa-eye"></i>
+                                             </a>
+                                             {% if emprunt.status == 'active' or emprunt.status == 'overdue' %}
+                                                 <a href="{% url 'bibliothequaire:emprunt_return' emprunt.id %}" class="action-button return" title="Retourner">
+                                                     <i class="fas fa-undo"></i>
+                                                 </a>
+                                             {% endif %}
+                                         </div>
+                                     </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if page_obj.paginator.num_pages > 1 %}
+                <div class="pagination-container">
+                    <div class="pagination">
+                        {% if page_obj.has_previous %}
+                            <a href="?page=1{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                                <span class="pagination-icon">&laquo;</span>
+                            </a>
+                            <a href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                                <span class="pagination-icon">&lsaquo;</span>
+                            </a>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <span class="pagination-item active">{{ num }}</span>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <a href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                                <span class="pagination-icon">&rsaquo;</span>
+                            </a>
+                            <a href="?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                                <span class="pagination-icon">&raquo;</span>
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <h3 class="empty-state-title">Aucun emprunt trouvé</h3>
+                    <p class="empty-state-description">Aucun emprunt ne correspond à vos critères de recherche.</p>
+                    <a href="{% url 'bibliothequaire:emprunt_list' %}" class="empty-state-action">Voir tous les emprunts</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</main>
+{% endblock %}

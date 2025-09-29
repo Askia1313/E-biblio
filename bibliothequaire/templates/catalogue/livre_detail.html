@@ -1,0 +1,701 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Détails du Livre</h1>
+        <div class="header-actions">
+            <a href="{% url 'bibliothequaire:livre_list' %}" class="btn-back">
+                ← Retour à la liste
+            </a>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        {% if is_lecteur_view %}
+            {% if not emprunt_existant and not reservation_existante and livre.quantite > 0 %}
+            <a href="{% url 'bibliothequaire:lecteur_reserver_livre' livre.id %}" class="action-btn">
+                Réserver ce livre
+            </a>
+            {% elif emprunt_existant %}
+            <span class="action-btn disabled">
+                Vous avez déjà emprunté ce livre
+            </span>
+            {% elif reservation_existante %}
+            <span class="action-btn disabled">
+                Vous avez déjà réservé ce livre
+            </span>
+            {% else %}
+            <span class="action-btn disabled">
+                Livre indisponible
+            </span>
+            {% endif %}
+            <a href="{% url 'bibliothequaire:lecteur_catalogue' %}" class="action-btn">
+                ← Retour au catalogue
+            </a>
+        {% else %}
+            <a href="{% url 'bibliothequaire:livre_update' livre.id %}" class="action-btn">
+                Modifier
+            </a>
+            <a href="{% url 'bibliothequaire:livre_delete' livre.id %}" class="action-btn danger">
+                Supprimer
+            </a>
+            <form action="{% url 'bibliothequaire:livre_add_exemplaire' livre.id %}" method="post" style="display:inline-block; margin-left: .5rem;">
+                {% csrf_token %}
+                <button type="submit" class="action-btn" title="Ajouter un exemplaire">+ Exemplaire</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <!-- Détails du livre -->
+    <div class="book-details">
+        <div class="book-header">
+            <div class="book-cover">
+                {% if livre.image_couverture %}
+                <img src="{{ livre.image_couverture.url }}" alt="{{ livre.titre }}">
+                {% else %}
+                <div class="no-cover">
+                    <span>Pas d'image</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="book-info">
+                <h2>{{ livre.titre }}</h2>
+                {% if livre.sous_titre %}
+                <h3>{{ livre.sous_titre }}</h3>
+                {% endif %}
+                
+                <div class="book-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Auteur(s):</span>
+                        <span class="meta-value">
+                            {% for auteur in livre.auteurs.all %}
+                            <a href="{% url 'bibliothequaire:auteur_detail' auteur.id %}">{{ auteur.full_name }}</a>{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">ISBN:</span>
+                        <span class="meta-value">{{ livre.isbn|default:"Non spécifié" }}</span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">ISBN13:</span>
+                        <span class="meta-value">{{ livre.isbn13|default:"Non spécifié" }}</span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Catégorie:</span>
+                        <span class="meta-value">
+                            {% if livre.categorie %}
+                            <a href="{% url 'bibliothequaire:categorie_detail' livre.categorie.id %}">{{ livre.categorie.nom }}</a>
+                            {% else %}
+                            Non catégorisé
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Éditeur:</span>
+                        <span class="meta-value">
+                            {% if livre.editeur %}
+                            <a href="{% url 'bibliothequaire:editeur_detail' livre.editeur.id %}">{{ livre.editeur.name }}</a>
+                            {% else %}
+                            Non spécifié
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Langue:</span>
+                        <span class="meta-value">
+                            {% if livre.language %}
+                            {{ livre.language.name }}
+                            {% else %}
+                            Non spécifiée
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Date de publication:</span>
+                        <span class="meta-value">
+                            {% if livre.date_publication %}
+                            {{ livre.date_publication|date:"d/m/Y" }}
+                            {% else %}
+                            Non spécifiée
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Nombre de pages:</span>
+                        <span class="meta-value">{{ livre.nombre_de_pages|default:"Non spécifié" }}</span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Édition:</span>
+                        <span class="meta-value">{{ livre.edition|default:"Non spécifiée" }}</span>
+                    </div>
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Quantité disponible:</span>
+                        <span class="meta-value">{{ livre.quantite }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="book-sections">
+            <div class="book-section">
+                <h3>Description</h3>
+                <div class="section-content">
+                    {% if livre.description %}
+                    <p>{{ livre.description|linebreaks }}</p>
+                    {% else %}
+                    <p class="empty-content">Aucune description disponible</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="book-section">
+                <h3>Résumé</h3>
+                <div class="section-content">
+                    {% if livre.resume %}
+                    <p>{{ livre.resume|linebreaks }}</p>
+                    {% else %}
+                    <p class="empty-content">Aucun résumé disponible</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Section des exemplaires -->
+            <div class="book-section">
+                <h3>Exemplaires</h3>
+                <div class="section-content">
+                    {% if livre.exemplaires.all %}
+                    <div class="exemplaires-list">
+                        <table class="exemplaires-table">
+                            <thead>
+                                <tr>
+                                    <th>Code exemplaire</th>
+                                    <th>État</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for exemplaire in livre.exemplaires.all %}
+                                <tr class="exemplaire-item {% if exemplaire.status == 'disponible' %}disponible{% else %}non-disponible{% endif %}">
+                                    <td class="code">{{ exemplaire.code_exemplaire }}</td>
+                                    <td>{{ exemplaire.etat }}</td>
+                                    <td>
+                                        <span class="status-badge status-{{ exemplaire.status }}">
+                                            {{ exemplaire.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td class="actions">
+                                        {% if not is_lecteur_view %}
+                                            {% if exemplaire.status == 'disponible' %}
+                                            <a href="{% url 'bibliothequaire:emprunt_create' %}?exemplaire={{ exemplaire.id }}" class="btn-action">Emprunter</a>
+                                            {% endif %}
+                                            <a href="#" class="btn-action btn-print" onclick="printExemplaireCode('{{ exemplaire.code_exemplaire }}', '{{ livre.titre }}'); return false;">Imprimer code</a>
+                                            <a href="#" class="btn-action" onclick="showQRCode('{{ exemplaire.code_exemplaire }}', '{{ livre.titre }}'); return false;">Voir QR code</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="empty-content">Aucun exemplaire disponible</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if livre.resume_gratuit %}
+            <div class="book-section">
+                <h3>Extrait gratuit</h3>
+                <div class="section-content">
+                    <a href="{{ livre.resume_gratuit.url }}" class="btn-download" target="_blank">
+                        📄 Télécharger l'extrait
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</main>
+
+<style>
+    .header-actions {
+        display: flex;
+        gap: 1rem;
+    }
+    
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-back:hover {
+        background-color: #e5e7eb;
+    }
+    
+    .action-btn.danger {
+        background: linear-gradient(135deg, #f87171, #ef4444);
+    }
+    
+    .book-details {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+    
+    .book-header {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .book-cover {
+        flex-shrink: 0;
+        width: 200px;
+        height: 300px;
+    }
+    
+    .book-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    .no-cover {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f3f4f6;
+        border-radius: 8px;
+        color: #6b7280;
+        text-align: center;
+    }
+    
+    .book-info {
+        flex: 1;
+    }
+    
+    .book-info h2 {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+        color: #1f2937;
+    }
+    
+    .book-info h3 {
+        font-size: 1.25rem;
+        font-weight: 400;
+        color: #4b5563;
+        margin-bottom: 1.5rem;
+    }
+    
+    .book-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+    
+    .meta-item {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0.75rem;
+    }
+    
+    .meta-label {
+        font-weight: 600;
+        color: #4b5563;
+        margin-bottom: 0.25rem;
+    }
+    
+    .meta-value {
+        color: #1f2937;
+    }
+    
+    .meta-value a {
+        color: #2563eb;
+        text-decoration: none;
+    }
+    
+    .meta-value a:hover {
+        text-decoration: underline;
+    }
+    
+    .book-sections {
+        margin-top: 2rem;
+    }
+    
+    .book-section {
+        margin-bottom: 2rem;
+    }
+    
+    .book-section h3 {
+        font-size: 1.25rem;
+        color: #1f2937;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .section-content {
+        color: #4b5563;
+        line-height: 1.6;
+    }
+    
+    .empty-content {
+        color: #9ca3af;
+        font-style: italic;
+    }
+    
+    .btn-download {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        background-color: #dbeafe;
+        color: #2563eb;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-download:hover {
+        background-color: #bfdbfe;
+    }
+    
+    /* Styles pour la section des exemplaires */
+    .exemplaires-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+    }
+    
+    .exemplaires-table th,
+    .exemplaires-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .exemplaires-table th {
+        background-color: #f9fafb;
+        font-weight: 600;
+        color: #4b5563;
+    }
+    
+    .exemplaire-item.disponible {
+        background-color: #f0fdf4;
+    }
+    
+    .exemplaire-item.non-disponible {
+        background-color: #fef2f2;
+    }
+    
+    .exemplaire-item:hover {
+        background-color: #f3f4f6;
+    }
+    
+    .exemplaire-item .code {
+        font-family: monospace;
+        font-weight: 600;
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .status-disponible {
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+    
+    .status-emprunte {
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+    
+    .status-reserve {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+    
+    .status-en_reparation {
+        background-color: #e0e7ff;
+        color: #3730a3;
+    }
+    
+    .status-perdu {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+    
+    .status-retire {
+        background-color: #f3f4f6;
+        color: #6b7280;
+    }
+    
+    .btn-action {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        background-color: #e5e7eb;
+        color: #4b5563;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        text-decoration: none;
+        margin-right: 0.5rem;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-action:hover {
+        background-color: #d1d5db;
+    }
+    
+    .btn-print {
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+    
+    .btn-print:hover {
+        background-color: #bfdbfe;
+    }
+    
+    @media (max-width: 768px) {
+        .book-header {
+            flex-direction: column;
+        }
+        
+        .book-cover {
+            width: 150px;
+            height: 225px;
+            margin: 0 auto 1.5rem;
+        }
+        
+        .exemplaires-table {
+            font-size: 0.85rem;
+        }
+        
+        .exemplaires-table th,
+        .exemplaires-table td {
+            padding: 0.5rem;
+        }
+    }
+</style>
+
+<!-- Inclusion de la bibliothèque QR Code -->
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+
+<script>
+    // Fonction pour afficher le QR code dans une modal
+    function showQRCode(code, titre) {
+        // Vérifier si la modal existe déjà, sinon la créer
+        let modal = document.getElementById('qrCodeModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'qrCodeModal';
+            modal.className = 'modal';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <span class="close">&times;</span>
+                    <h3>QR Code de l'exemplaire</h3>
+                    <div class="modal-body">
+                        <p><strong>Livre:</strong> <span id="modal-titre"></span></p>
+                        <p><strong>Code:</strong> <span id="modal-code"></span></p>
+                        <div id="modal-qrcode" style="margin: 20px auto; width: 200px; height: 200px;"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            
+            // Ajouter le style pour la modal
+            const style = document.createElement('style');
+            style.textContent = `
+                .modal {
+                    display: none;
+                    position: fixed;
+                    z-index: 1000;
+                    left: 0;
+                    top: 0;
+                    width: 100%;
+                    height: 100%;
+                    overflow: auto;
+                    background-color: rgba(0,0,0,0.4);
+                }
+                .modal-content {
+                    background-color: #fefefe;
+                    margin: 10% auto;
+                    padding: 20px;
+                    border: 1px solid #888;
+                    width: 80%;
+                    max-width: 500px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                }
+                .close {
+                    color: #aaa;
+                    float: right;
+                    font-size: 28px;
+                    font-weight: bold;
+                    cursor: pointer;
+                }
+                .close:hover {
+                    color: black;
+                }
+                .modal-body {
+                    text-align: center;
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // Ajouter l'événement pour fermer la modal
+            const closeBtn = modal.querySelector('.close');
+            closeBtn.onclick = function() {
+                modal.style.display = 'none';
+            };
+            
+            // Fermer la modal si on clique en dehors
+            window.onclick = function(event) {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            };
+        }
+        
+        // Mettre à jour le contenu de la modal
+        document.getElementById('modal-titre').textContent = titre;
+        document.getElementById('modal-code').textContent = code;
+        
+        // Afficher la modal
+        modal.style.display = 'block';
+        
+        // Générer le QR code
+        const qrcodeElement = document.getElementById('modal-qrcode');
+        qrcodeElement.innerHTML = ''; // Vider le conteneur
+        
+        QRCode.toCanvas(qrcodeElement, code, {
+            width: 200,
+            margin: 0,
+            color: {
+                dark: '#000000',
+                light: '#ffffff'
+            }
+        }, function(error) {
+            if (error) console.error(error);
+        });
+    }
+    
+    // Fonction pour imprimer le code d'un exemplaire
+    function printExemplaireCode(code, titre) {
+        // Créer une fenêtre d'impression
+        const printWindow = window.open('', '_blank');
+        
+        // Générer le contenu HTML pour l'impression
+        const content = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Code Exemplaire - ${titre}</title>
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        text-align: center;
+                        padding: 20px;
+                    }
+                    .etiquette {
+                        border: 1px solid #000;
+                        display: inline-block;
+                        padding: 15px;
+                        margin: 20px auto;
+                        width: 300px;
+                    }
+                    .titre {
+                        font-size: 14px;
+                        margin-bottom: 10px;
+                    }
+                    .code {
+                        font-family: monospace;
+                        font-size: 18px;
+                        font-weight: bold;
+                        margin: 15px 0;
+                    }
+                    .barcode {
+                        margin: 15px 0;
+                        font-size: 12px;
+                    }
+                    .instructions {
+                        font-size: 12px;
+                        margin-top: 30px;
+                        color: #666;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="etiquette">
+                    <div class="titre">${titre}</div>
+                    <div class="code">${code}</div>
+                    <div class="barcode">
+                        <div id="qrcode" style="margin: 0 auto; width: 128px; height: 128px;"></div>
+                    </div>
+                </div>
+                <div class="instructions">
+                    Découper l'étiquette et la coller sur l'exemplaire du livre.
+                </div>
+            </body>
+            </html>
+        `;
+        
+        // Écrire le contenu dans la fenêtre d'impression
+        printWindow.document.open();
+        printWindow.document.write(content);
+        printWindow.document.close();
+        
+        // Lancer la génération du QR code et l'impression après le chargement de la page
+        printWindow.onload = function() {
+            // Générer le QR code
+            const qrcodeElement = printWindow.document.getElementById('qrcode');
+            QRCode.toCanvas(qrcodeElement, code, {
+                width: 128,
+                margin: 0,
+                color: {
+                    dark: '#000000',
+                    light: '#ffffff'
+                }
+            }, function(error) {
+                if (error) console.error(error);
+                // Lancer l'impression après la génération du QR code
+                setTimeout(() => {
+                    printWindow.print();
+                    // printWindow.close(); // Optionnel : fermer la fenêtre après impression
+                }, 500);
+            });
+        };
+    }
+</script>
+{% endblock %}

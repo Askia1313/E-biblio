@@ -1,0 +1,637 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block title %}Détails de l'adhérent{% endblock %}
+
+{% block content %}
+<style>
+    /* Styles spécifiques pour la page de détail d'adhérent */
+    .detail-section {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        margin-bottom: 2rem;
+    }
+    
+    .detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .detail-header h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        font-weight: 600;
+        margin: 0;
+    }
+    
+    .detail-meta {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .detail-id {
+        font-size: 0.9rem;
+        color: #6b7280;
+        font-weight: 500;
+    }
+    
+    .detail-status {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+    
+    .detail-status.active {
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+    
+    .detail-status.inactive {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+    
+    .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+    
+    .detail-card {
+        background: #f9fafb;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    
+    .card-header {
+        background: #f3f4f6;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        color: #374151;
+        font-weight: 600;
+    }
+    
+    .card-content {
+        padding: 1.5rem;
+    }
+    
+    .detail-item {
+        display: flex;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .detail-item:last-child {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+    
+    .detail-label {
+        width: 40%;
+        font-weight: 500;
+        color: #6b7280;
+    }
+    
+    .detail-value {
+        width: 60%;
+        color: #1f2937;
+    }
+    
+    .data-table {
+        overflow-x: auto;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+    
+    th, td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    
+    th {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #475569;
+    }
+    
+    tbody tr {
+        transition: all 0.3s ease;
+    }
+    
+    tbody tr:hover {
+        background: #f8fafc;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+    
+    .status-badge.active {
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+    
+    .status-badge.late {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+    
+    .status-badge.returned {
+        background-color: #e0f2fe;
+        color: #0369a1;
+    }
+    
+    .actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .action-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #f3f4f6;
+        color: #4b5563;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .action-icon:hover {
+        background: #e5e7eb;
+        transform: translateY(-2px);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #6b7280;
+    }
+    
+    .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .detail-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 2rem;
+    }
+    
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        border: none;
+        font-size: 1rem;
+    }
+    
+    .action-btn.primary {
+        background: linear-gradient(135deg, #2d4a87, #1e3a5f);
+        color: white;
+    }
+    
+    .action-btn.secondary {
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: 1px solid #e5e7eb;
+    }
+    
+    .action-btn.danger {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .modal-content {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    
+    .modal-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 1rem 1.5rem;
+    }
+    
+    .modal-title {
+        margin: 0;
+        font-size: 1.25rem;
+        color: #1f2937;
+    }
+    
+    .modal-body {
+        padding: 1.5rem;
+    }
+    
+    .modal-footer {
+        border-top: 1px solid #e5e7eb;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: flex-end;
+        gap: 1rem;
+    }
+    
+    .alert-box {
+        border-radius: 8px;
+        padding: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .alert-box.warning {
+        background-color: #fff7ed;
+        border: 1px solid #ffedd5;
+    }
+    
+    .alert-icon {
+        font-size: 1.25rem;
+    }
+    
+    .alert-content p {
+        margin: 0 0 0.5rem;
+    }
+    
+    .alert-content p:last-child {
+        margin-bottom: 0;
+    }
+    
+    .quick-actions {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .quick-actions .action-btn {
+        background: white;
+        border: 1px solid #e5e7eb;
+        color: #4b5563;
+        font-size: 0.9rem;
+        padding: 0.5rem 1rem;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+    
+    .quick-actions .action-btn:hover {
+        background: #f9fafb;
+        transform: translateY(-1px);
+    }
+    
+    @media (max-width: 768px) {
+        .detail-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .detail-item {
+            flex-direction: column;
+        }
+        
+        .detail-label,
+        .detail-value {
+            width: 100%;
+        }
+        
+        .detail-label {
+            margin-bottom: 0.25rem;
+        }
+    }
+</style>
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Détails de l'adhérent</h1>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:adherent_update' adherent.pk %}" class="action-btn">
+            ✏️ Modifier
+        </a>
+        <a href="{% url 'bibliothequaire:adherent_list' %}" class="action-btn">
+            ← Retour à la liste
+        </a>
+    </div>
+    <div class="detail-section">
+        <div class="detail-header">
+            <h2>Fiche adhérent</h2>
+            <div class="detail-meta">
+                <span class="detail-id">ID: {{ adherent.code_lecteur }}</span>
+                <span class="detail-status {% if adherent.email and adherent.is_active %}active{% else %}inactive{% endif %}">
+                    {% if adherent.email and adherent.is_active %}Compte activé{% else %}Compte non activé{% endif %}
+                </span>
+            </div>
+        </div>
+        
+        <div class="detail-grid">
+            <div class="detail-card">
+                <div class="card-header">
+                    <h3>Informations personnelles</h3>
+                </div>
+                <div class="card-content">
+                    <div class="detail-item">
+                        <div class="detail-label">Code lecteur</div>
+                        <div class="detail-value">{{ adherent.code_lecteur }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Nom</div>
+                        <div class="detail-value">{{ adherent.nom }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Prénom</div>
+                        <div class="detail-value">{{ adherent.prenom }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Date de naissance</div>
+                        <div class="detail-value">{{ adherent.date_de_naissance|date:"d/m/Y"|default:"Non renseignée" }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Téléphone</div>
+                        <div class="detail-value">{{ adherent.telephone|default:"Non renseigné" }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Ville</div>
+                        <div class="detail-value">{{ adherent.ville|default:"Non renseignée" }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Pays</div>
+                        <div class="detail-value">{{ adherent.pays|default:"Non renseigné" }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-card">
+                <div class="card-header">
+                    <h3>Informations du compte</h3>
+                </div>
+                <div class="card-content">
+                    <div class="detail-item">
+                        <div class="detail-label">Type d'utilisateur</div>
+                        <div class="detail-value">{{ adherent.user_type }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Email</div>
+                        <div class="detail-value">{{ adherent.email|default:"Non renseigné" }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Compte activé</div>
+                        <div class="detail-value">{% if adherent.email and adherent.is_active %}Oui{% else %}Non{% endif %}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Date d'inscription</div>
+                        <div class="detail-value">{{ adherent.created_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Dernière modification</div>
+                        <div class="detail-value">{{ adherent.updated_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+                    
+        <div class="detail-section mt-4">
+            <div class="detail-header">
+                <h2>Emprunts en cours</h2>
+            </div>
+            
+            {% if emprunts %}
+            <div class="data-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Livre</th>
+                            <th>Date d'emprunt</th>
+                            <th>Date de retour prévue</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emprunt in emprunts %}
+                            <tr>
+                                <td>{{ emprunt.livre.titre }}</td>
+                                <td>{{ emprunt.date_emprunt|date:"d/m/Y" }}</td>
+                                <td>{{ emprunt.date_retour_prevue|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if emprunt.est_retourne %}
+                                        <span class="status-badge returned">Retourné</span>
+                                    {% elif emprunt.est_en_retard %}
+                                        <span class="status-badge late">En retard</span>
+                                    {% else %}
+                                        <span class="status-badge active">En cours</span>
+                                    {% endif %}
+                                </td>
+                                <td class="actions">
+                                    <a href="#" class="action-icon view" title="Détails">
+                                        👁️
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📃</div>
+                <p>Aucun emprunt en cours pour cet adhérent.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="detail-actions">
+            <button type="button" class="action-btn danger" data-toggle="modal" data-target="#deleteModal">
+                🚮 Supprimer cet adhérent
+            </button>
+        </div>
+
+<!-- Modal de confirmation de suppression -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="deleteModalLabel">⚠️ Confirmation de suppression</h3>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert-box warning">
+                    <div class="alert-icon">⚠️</div>
+                    <div class="alert-content">
+                        <p>Êtes-vous sûr de vouloir supprimer l'adhérent <strong>{{ adherent.prenom }} {{ adherent.nom }}</strong> ?</p>
+                        <p><strong>Attention :</strong> Cette action est irréversible et supprimera également toutes les données associées à cet adhérent.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="action-btn secondary" data-dismiss="modal">✖ Annuler</button>
+                <form action="{% url 'bibliothequaire:adherent_delete' adherent.pk %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="action-btn danger">⚠️ Confirmer la suppression</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // JavaScript pour le modal de confirmation de suppression
+    document.addEventListener('DOMContentLoaded', function() {
+        // Références aux éléments du modal
+        const deleteModal = document.getElementById('deleteModal');
+        const closeButtons = deleteModal.querySelectorAll('[data-dismiss="modal"]');
+        const deleteButton = document.querySelector('.action-btn.danger[data-toggle="modal"]');
+        
+        // Fonction pour ouvrir le modal
+        window.openDeleteModal = function() {
+            deleteModal.style.display = 'block';
+            deleteModal.classList.add('show');
+            document.body.classList.add('modal-open');
+            
+            // Créer un overlay pour le fond
+            const modalBackdrop = document.createElement('div');
+            modalBackdrop.className = 'modal-backdrop fade show';
+            document.body.appendChild(modalBackdrop);
+        }
+        
+        // Fonction pour fermer le modal
+        window.closeDeleteModal = function() {
+            deleteModal.style.display = 'none';
+            deleteModal.classList.remove('show');
+            document.body.classList.remove('modal-open');
+            
+            // Supprimer l'overlay
+            const modalBackdrop = document.querySelector('.modal-backdrop');
+            if (modalBackdrop) {
+                modalBackdrop.remove();
+            }
+        }
+        
+        // Attacher l'événement au bouton de suppression
+        if (deleteButton) {
+            deleteButton.addEventListener('click', openDeleteModal);
+        }
+        
+        // Attacher les événements aux boutons de fermeture
+        closeButtons.forEach(button => {
+            button.addEventListener('click', closeDeleteModal);
+        });
+        
+        // Fermer le modal quand on clique en dehors
+        window.addEventListener('click', function(event) {
+            if (event.target === deleteModal) {
+                closeDeleteModal();
+            }
+        });
+        
+        // Styles CSS pour le modal
+        const style = document.createElement('style');
+        style.textContent = `
+            .modal-backdrop {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 1040;
+            }
+            
+            .modal {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 1050;
+                overflow: hidden;
+                outline: 0;
+                display: none;
+            }
+            
+            .modal.show {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .modal-dialog {
+                position: relative;
+                width: auto;
+                margin: 0.5rem;
+                pointer-events: none;
+                max-width: 500px;
+                margin: 1.75rem auto;
+            }
+            
+            .modal-content {
+                position: relative;
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                pointer-events: auto;
+                background-color: #fff;
+                background-clip: padding-box;
+                border-radius: 0.3rem;
+                outline: 0;
+            }
+            
+            .modal-header .close {
+                padding: 1rem;
+                margin: -1rem -1rem -1rem auto;
+                background-color: transparent;
+                border: 0;
+                font-size: 1.5rem;
+                cursor: pointer;
+            }
+        `;
+        document.head.appendChild(style);
+    });
+</script>
+{% endblock %}

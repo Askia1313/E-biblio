@@ -1,0 +1,158 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Dashboard Bibliothèque</h1>
+        <div class="search-bar">
+            <input type="text" placeholder="Rechercher un livre, auteur, adhérent...">
+            <button class="search-btn">🔍</button>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <button class="action-btn" onclick="addBook()">
+            ➕ Nouveau livre
+        </button>
+        <button class="action-btn" onclick="addMember()">
+            👤 Nouvel adhérent
+        </button>
+        <button class="action-btn" onclick="processReturn()">
+            📤 Traiter retour
+        </button>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📚</div>
+            <div class="stat-title">Total des livres</div>
+            <div class="stat-value" id="totalBooks">2,847</div>
+            <div class="stat-change">+45 ce mois</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-title">Adhérents actifs</div>
+            <div class="stat-value" id="activeMembers">1,234</div>
+            <div class="stat-change">+12 cette semaine</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-title">Emprunts en cours</div>
+            <div class="stat-value" id="currentLoans">456</div>
+            <div class="stat-change">-23 depuis hier</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">⏰</div>
+            <div class="stat-title">Retards</div>
+            <div class="stat-value" id="overdue">23</div>
+            <div class="stat-change" style="color: #ef4444;">+5 aujourd'hui</div>
+        </div>
+    </div>
+
+    <!-- Recent Activity Table -->
+    <div class="table-section">
+        <div class="table-header">
+            <h2 class="table-title">Activité récente</h2>
+            <button class="action-btn">Voir tout</button>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Livre</th>
+                        <th>Adhérent</th>
+                        <th>Action</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Le Petit Prince</td>
+                        <td>Marie Dubois</td>
+                        <td>Emprunt</td>
+                        <td>08/08/2025</td>
+                        <td><span class="status borrowed">Emprunté</span></td>
+                    </tr>
+                    <tr>
+                        <td>1984</td>
+                        <td>Jean Martin</td>
+                        <td>Retour</td>
+                        <td>08/08/2025</td>
+                        <td><span class="status available">Disponible</span></td>
+                    </tr>
+                    <tr>
+                        <td>L'Étranger</td>
+                        <td>Sophie Leclerc</td>
+                        <td>Réservation</td>
+                        <td>07/08/2025</td>
+                        <td><span class="status reserved">Réservé</span></td>
+                    </tr>
+                    <tr>
+                        <td>Les Misérables</td>
+                        <td>Pierre Moreau</td>
+                        <td>Emprunt</td>
+                        <td>07/08/2025</td>
+                        <td><span class="status borrowed">Emprunté</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Popular Books -->
+    <div class="table-section">
+        <div class="table-header">
+            <h2 class="table-title">Livres populaires</h2>
+            <button class="action-btn">Voir statistiques</button>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Auteur</th>
+                        <th>Emprunts</th>
+                        <th>Disponibilité</th>
+                        <th>Note moyenne</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Harry Potter à l'école des sorciers</td>
+                        <td>J.K. Rowling</td>
+                        <td>89</td>
+                        <td><span class="status available">3 exemplaires</span></td>
+                        <td>⭐⭐⭐⭐⭐</td>
+                    </tr>
+                    <tr>
+                        <td>Le Seigneur des Anneaux</td>
+                        <td>J.R.R. Tolkien</td>
+                        <td>76</td>
+                        <td><span class="status borrowed">Tous empruntés</span></td>
+                        <td>⭐⭐⭐⭐⭐</td>
+                    </tr>
+                    <tr>
+                        <td>Germinal</td>
+                        <td>Émile Zola</td>
+                        <td>65</td>
+                        <td><span class="status available">2 exemplaires</span></td>
+                        <td>⭐⭐⭐⭐</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</div>
+{% endblock %}

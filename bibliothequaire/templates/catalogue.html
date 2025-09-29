@@ -1,0 +1,373 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Gestion du Catalogue</h1>
+        <div class="header-actions">
+            <div class="date-time">
+                <span id="currentDate">{{ current_date|date:"l d F Y" }}</span>
+                <span id="currentTime">{{ current_time|time:"H:i" }}</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Statistiques du catalogue -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon book-icon">📚</div>
+            <div class="stat-content">
+                <h3>Livres</h3>
+                <p class="stat-number" >{{books_count }}</p>
+                <a href="{% url 'bibliothequaire:livre_list' %}" class="stat-link">Gérer les livres</a>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon author-icon">👤</div>
+            <div class="stat-content">
+                <h3>Auteurs</h3>
+                <p class="stat-number" id="totalAuthors">{{ authors_count }}</p>
+                <a href="{% url 'bibliothequaire:auteur_list' %}" class="stat-link">Gérer les auteurs</a>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon publisher-icon">🏢</div>
+            <div class="stat-content">
+                <h3>Éditeurs</h3>
+                <p class="stat-number" id="totalPublishers">{{ publishers_count }}</p>
+                <a href="{% url 'bibliothequaire:editeur_list' %}" class="stat-link">Gérer les éditeurs</a>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon category-icon">📑</div>
+            <div class="stat-content">
+                <h3>Catégories</h3>
+                <p class="stat-number" id="totalCategories">{{ categories_count }}</p>
+                <a href="{% url 'bibliothequaire:categorie_list' %}" class="stat-link">Gérer les catégories</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions-section">
+        <h2>Actions rapides</h2>
+        <div class="quick-actions-grid">
+            <a href="{% url 'bibliothequaire:livre_create' %}" class="quick-action-card">
+                <div class="action-icon">➕📚</div>
+                <h3>Ajouter un livre</h3>
+                <p>Enregistrer un nouveau livre dans le catalogue</p>
+            </a>
+            
+            <a href="{% url 'bibliothequaire:auteur_create' %}" class="quick-action-card">
+                <div class="action-icon">➕👤</div>
+                <h3>Ajouter un auteur</h3>
+                <p>Enregistrer un nouvel auteur</p>
+            </a>
+            
+            <a href="{% url 'bibliothequaire:editeur_create' %}" class="quick-action-card">
+                <div class="action-icon">➕🏢</div>
+                <h3>Ajouter un éditeur</h3>
+                <p>Enregistrer un nouvel éditeur</p>
+            </a>
+            
+            <a href="{% url 'bibliothequaire:categorie_create' %}" class="quick-action-card">
+                <div class="action-icon">➕📑</div>
+                <h3>Ajouter une catégorie</h3>
+                <p>Créer une nouvelle catégorie</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- Derniers ajouts -->
+    <div class="recent-additions">
+        <h2>Derniers livres ajoutés</h2>
+        <div class="recent-books-grid">
+            {% for livre in recent_books %}
+            <div class="book-card">
+                <div class="book-cover">
+                    {% if livre.image_couverture %}
+                    <img src="{{ livre.image_couverture.url }}" alt="{{ livre.titre }}">
+                    {% else %}
+                    <div class="no-cover">
+                        <span>Pas d'image</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="book-info">
+                    <h4>{{ livre.titre }}</h4>
+                    <p class="book-author">
+                        {% for auteur in livre.auteurs.all %}
+                        {{ auteur.full_name }}{% if not forloop.last %}, {% endif %}
+                        {% endfor %}
+                    </p>
+                    {% if livre.date_publication %}
+                    <p class="book-year">{{ livre.date_publication|date:"Y" }}</p>
+                    {% endif %}
+                    <a href="{% url 'bibliothequaire:livre_detail' livre.id %}" class="btn-view-book">Voir détails</a>
+                </div>
+            </div>
+            {% empty %}
+            <p class="empty-message">Aucun livre récemment ajouté</p>
+            {% endfor %}
+        </div>
+    </div>
+</main>
+
+<style>
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        transition: transform 0.3s ease;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-right: 1.5rem;
+        flex-shrink: 0;
+    }
+    
+    .book-icon {
+        background-color: #dbeafe;
+        color: #2563eb;
+    }
+    
+    .author-icon {
+        background-color: #fef3c7;
+        color: #d97706;
+    }
+    
+    .publisher-icon {
+        background-color: #d1fae5;
+        color: #059669;
+    }
+    
+    .category-icon {
+        background-color: #e0e7ff;
+        color: #4f46e5;
+    }
+    
+    .stat-content {
+        flex: 1;
+    }
+    
+    .stat-content h3 {
+        font-size: 1.1rem;
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-link {
+        color: #2563eb;
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    
+    .stat-link:hover {
+        text-decoration: underline;
+    }
+    
+    .quick-actions-section {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+    
+    .quick-actions-section h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+    }
+    
+    .quick-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .quick-action-card {
+        background-color: #f9fafb;
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+    
+    .quick-action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+    
+    .action-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .quick-action-card h3 {
+        font-size: 1.1rem;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    
+    .quick-action-card p {
+        font-size: 0.875rem;
+        color: #6b7280;
+    }
+    
+    .recent-additions {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+    
+    .recent-additions h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+    }
+    
+    .recent-books-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .book-card {
+        background-color: #f9fafb;
+        border-radius: 10px;
+        overflow: hidden;
+        transition: transform 0.2s ease;
+    }
+    
+    .book-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .book-cover {
+        height: 250px;
+    }
+    
+    .book-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .no-cover {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e5e7eb;
+        color: #6b7280;
+        text-align: center;
+    }
+    
+    .book-info {
+        padding: 1rem;
+    }
+    
+    .book-info h4 {
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+        color: #1f2937;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .book-author {
+        font-size: 0.875rem;
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .book-year {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-bottom: 0.75rem;
+    }
+    
+    .btn-view-book {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background-color: #dbeafe;
+        color: #2563eb;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-view-book:hover {
+        background-color: #bfdbfe;
+    }
+    
+    .empty-message {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 2rem;
+        color: #6b7280;
+        font-style: italic;
+    }
+    
+    @media (max-width: 768px) {
+        .stats-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .quick-actions-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

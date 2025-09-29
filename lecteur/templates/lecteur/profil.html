@@ -1,0 +1,219 @@
+{% extends 'lecteur/base.html' %}
+
+{% block title %}Mon Profil{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1><i class="fas fa-user-circle"></i> Mon Profil</h1>
+    <p>Informations personnelles et statistiques de lecture</p>
+</div>
+
+<div class="grid grid-2">
+    <!-- Informations personnelles -->
+    <div class="card">
+        <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h3 style="color: white;"><i class="fas fa-user"></i> Informations personnelles</h3>
+        </div>
+        <div class="card-body">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem;">
+                    <i class="fas fa-user" style="font-size: 2rem; color: white;"></i>
+                </div>
+                <h3 style="color: #333; margin-bottom: 0.5rem;">{{ user.prenom }} {{ user.nom }}</h3>
+                <p style="color: #666;">{{ user.get_user_type_display }}</p>
+            </div>
+
+            <div style="space-y: 1rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Email:</span>
+                    <span style="color: #333;">{{ user.email|default:"Non renseigné" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Code lecteur:</span>
+                    <span style="color: #333; font-family: monospace;">{{ user.code_lecteur|default:"Non défini" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Téléphone:</span>
+                    <span style="color: #333;">{{ user.telephone|default:"Non renseigné" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Date de naissance:</span>
+                    <span style="color: #333;">{{ user.date_de_naissance|date:"d/m/Y"|default:"Non renseignée" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Ville:</span>
+                    <span style="color: #333;">{{ user.ville|default:"Non renseignée" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Pays:</span>
+                    <span style="color: #333;">{{ user.pays|default:"Non renseigné" }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+                    <span style="font-weight: 600; color: #555;">Membre depuis:</span>
+                    <span style="color: #333;">{{ user.created_at|date:"d/m/Y" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques de lecture -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-chart-bar"></i> Mes statistiques de lecture</h3>
+        </div>
+        <div class="card-body">
+            <div class="grid grid-2" style="gap: 1rem; margin-bottom: 2rem;">
+                <div style="text-align: center; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+                    <div style="font-size: 2rem; color: #667eea; margin-bottom: 0.5rem;">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #333;">{{ total_emprunts }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">Total emprunts</div>
+                </div>
+                
+                <div style="text-align: center; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+                    <div style="font-size: 2rem; color: #10b981; margin-bottom: 0.5rem;">
+                        <i class="fas fa-bookmark"></i>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #333;">{{ emprunts_actifs }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">Emprunts actifs</div>
+                </div>
+                
+                <div style="text-align: center; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+                    <div style="font-size: 2rem; color: #f59e0b; margin-bottom: 0.5rem;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #333;">{{ emprunts_en_retard }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">En retard</div>
+                </div>
+                
+                <div style="text-align: center; padding: 1.5rem; background: #f8fafc; border-radius: 12px;">
+                    <div style="font-size: 2rem; color: #8b5cf6; margin-bottom: 0.5rem;">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #333;">{{ total_reservations }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">Réservations</div>
+                </div>
+            </div>
+
+            {% if emprunts_en_retard > 0 %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Attention!</strong> Vous avez {{ emprunts_en_retard }} emprunt{{ emprunts_en_retard|pluralize }} en retard.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Informations bibliothèque -->
+{% if user.bibliotheque %}
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-building"></i> Ma Bibliothèque</h3>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Nom:</span>
+                    <span style="color: #333;">{{ user.bibliotheque.nom }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Code:</span>
+                    <span style="color: #333; font-family: monospace;">{{ user.bibliotheque.code }}</span>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0;">
+                    <span style="font-weight: 600; color: #555;">Téléphone:</span>
+                    <span style="color: #333;">{{ user.bibliotheque.telephone|default:"Non renseigné" }}</span>
+                </div>
+            </div>
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="font-weight: 600; color: #555;">Email:</span>
+                    <span style="color: #333;">{{ user.bibliotheque.email|default:"Non renseigné" }}</span>
+                </div>
+                
+                <div style="padding: 0.75rem 0;">
+                    <span style="font-weight: 600; color: #555; display: block; margin-bottom: 0.5rem;">Adresse:</span>
+                    <span style="color: #333;">{{ user.bibliotheque.adresse|default:"Non renseignée" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Actions rapides -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-bolt"></i> Actions rapides</h3>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            <a href="{% url 'lecteur:catalogue' %}" class="btn btn-primary" style="justify-content: center; padding: 1.5rem;">
+                <i class="fas fa-search"></i>
+                <span>Catalogue</span>
+            </a>
+            <a href="{% url 'lecteur:mes_emprunts' %}" class="btn btn-secondary" style="justify-content: center; padding: 1.5rem;">
+                <i class="fas fa-bookmark"></i>
+                <span>Mes emprunts</span>
+            </a>
+            <a href="{% url 'lecteur:mes_reservations' %}" class="btn btn-secondary" style="justify-content: center; padding: 1.5rem;">
+                <i class="fas fa-clock"></i>
+                <span>Mes réservations</span>
+            </a>
+            <a href="{% url 'authentification:password_change' %}" class="btn btn-secondary" style="justify-content: center; padding: 1.5rem;">
+                <i class="fas fa-key"></i>
+                <span>Mot de passe</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Conseils de lecture -->
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-header">
+        <h3><i class="fas fa-lightbulb"></i> Conseils de lecture</h3>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-2">
+            <div>
+                <h4 style="color: #333; margin-bottom: 1rem;">Bonnes pratiques</h4>
+                <ul style="color: #666; line-height: 1.6;">
+                    <li>Respectez les dates de retour pour éviter les pénalités</li>
+                    <li>Prenez soin des livres empruntés</li>
+                    <li>Réservez à l'avance les livres populaires</li>
+                    <li>Explorez différentes catégories pour diversifier vos lectures</li>
+                </ul>
+            </div>
+            <div>
+                <h4 style="color: #333; margin-bottom: 1rem;">Fonctionnalités</h4>
+                <ul style="color: #666; line-height: 1.6;">
+                    <li>Recherchez par titre, auteur ou ISBN</li>
+                    <li>Filtrez par catégorie pour trouver vos genres préférés</li>
+                    <li>Suivez vos emprunts et réservations en temps réel</li>
+                    <li>Consultez l'historique de vos lectures</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media (max-width: 768px) {
+    .grid-2,
+    .grid-4 {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

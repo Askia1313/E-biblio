@@ -1,0 +1,943 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+{% load date_filters %}
+
+{% block content %}
+<style>
+    /* Styles simplifiés pour le formulaire d'emprunt */
+    .content-wrapper {
+        padding: 20px;
+        height: 100%;
+    }
+    
+    .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    
+    .content-column {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    /* Styles pour les formulaires */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        width: 100%;
+    }
+    
+    /* Styles responsifs */
+    @media (max-width: 992px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-card[style*="grid-column: span 2"] {
+            grid-column: span 1 !important;
+        }
+        
+        .info-grid[style*="grid-template-columns: 1fr 1fr 1fr"] {
+            grid-template-columns: 1fr 1fr !important;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .info-grid[style*="grid-template-columns"] {
+            grid-template-columns: 1fr !important;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .search-container {
+            flex-direction: column;
+        }
+        
+        .search-input {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+    }
+    
+    .form-card {
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-bottom: 20px;
+        padding: 20px;
+    }
+    
+    .form-card-header {
+        background-color: #f8f9fa;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .form-card-header h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #495057;
+    }
+    
+    .form-card-body {
+        padding: 20px;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+    
+    .info-item {
+        margin-bottom: 10px;
+    }
+    
+    .info-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 5px;
+    }
+    
+    .info-value {
+        font-weight: 500;
+        color: #212529;
+    }
+    
+    .form-help {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    /* Recherche */
+    .search-container {
+        display: flex;
+        margin-bottom: 15px;
+        width: 100%;
+    }
+    
+    .search-input {
+        flex-grow: 1;
+        border-radius: 4px 0 0 4px;
+        border: 1px solid #ced4da;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    
+    .search-button {
+        border-radius: 0 4px 4px 0;
+        border: 1px solid #007bff;
+        background-color: #007bff;
+        color: white;
+        padding: 8px 15px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    
+    .search-button:hover {
+        background-color: #0069d9;
+    }
+    
+    /* Résultats de recherche */
+    .search-results {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #e9ecef;
+        border-radius: 4px;
+        margin-top: 10px;
+        background-color: #fff;
+    }
+    
+    .result-item {
+        padding: 12px 15px;
+        border-bottom: 1px solid #e9ecef;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    
+    .result-item:last-child {
+        border-bottom: none;
+    }
+    
+    .result-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .result-item.selected {
+        background-color: #e9f5ff;
+        border-left: 3px solid #007bff;
+    }
+    
+    .result-title {
+        font-weight: 500;
+        color: #212529;
+        margin-bottom: 5px;
+    }
+    
+    .result-subtitle {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .result-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    
+    /* Filtres */
+    .filter-container {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .filter-button {
+        padding: 6px 12px;
+        border-radius: 20px;
+        border: 1px solid #ced4da;
+        background-color: #f8f9fa;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .filter-button:hover {
+        background-color: #e9ecef;
+    }
+    
+    .filter-button.active {
+        background-color: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+    
+    /* Badges */
+    .status-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .status-disponible {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    
+    .status-emprunte {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    
+    .status-reserve {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+    
+    /* Sélection */
+    .selection-container {
+        background-color: #f8f9fa;
+        border-radius: 4px;
+        padding: 15px;
+        margin-top: 15px;
+        border: 1px solid #e9ecef;
+        display: none;
+    }
+    
+    .selection-title {
+        font-size: 1rem;
+        font-weight: 500;
+        margin-bottom: 10px;
+        color: #495057;
+    }
+    
+    .selection-details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    
+    .selection-item {
+        margin-bottom: 5px;
+    }
+    
+    .selection-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .selection-value {
+        font-weight: 500;
+    }
+    
+    /* Loader */
+    .loader {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #007bff;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        animation: spin 1s linear infinite;
+        display: none;
+        margin-left: 10px;
+        vertical-align: middle;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .content-grid, .form-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    
+    /* Alertes */
+    .status-alert {
+        padding: 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .status-alert-icon {
+        margin-right: 15px;
+        font-size: 1.2rem;
+    }
+    
+    .status-alert-content {
+        flex: 1;
+    }
+    
+    .status-alert-title {
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+    
+    .status-alert-message {
+        font-size: 0.9rem;
+    }
+    
+    .status-alert-info {
+        background-color: #cfe2ff;
+        border-left: 4px solid #0d6efd;
+    }
+    
+    .status-alert-danger {
+        background-color: #f8d7da;
+        border-left: 4px solid #dc3545;
+    }
+    
+    .book-info {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .book-cover {
+        width: 80px;
+        height: 120px;
+        flex-shrink: 0;
+        overflow: hidden;
+        border-radius: 4px;
+    }
+    
+    .book-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .no-cover {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e9ecef;
+        color: #6c757d;
+    }
+    
+    .book-details {
+        flex: 1;
+    }
+    
+    .book-title {
+        font-weight: 500;
+        margin-bottom: 5px;
+        color: #212529;
+    }
+    
+    .book-author {
+        font-size: 0.9rem;
+        color: #495057;
+        margin-bottom: 5px;
+    }
+    
+    .book-isbn {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 5px;
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .status-active {
+        background-color: #cfe2ff;
+        color: #0d6efd;
+    }
+    
+    .status-completed {
+        background-color: #d1e7dd;
+        color: #198754;
+    }
+    
+    .status-overdue {
+        background-color: #f8d7da;
+        color: #dc3545;
+    }
+    
+    .status-alert {
+        display: flex;
+        gap: 15px;
+        padding: 15px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+    }
+    
+    .status-alert-icon {
+        font-size: 1.5rem;
+        color: #0d6efd;
+    }
+    
+    .status-alert-danger .status-alert-icon {
+        color: #dc3545;
+    }
+    
+    .status-alert-content h4 {
+        margin-top: 0;
+        margin-bottom: 5px;
+        font-size: 1.1rem;
+    }
+    
+    .status-alert-content p {
+        margin-bottom: 5px;
+    }
+    
+    .selected-item {
+        margin-top: 20px;
+    }
+    
+    @media (max-width: 768px) {
+        .content-grid, .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Tableau de bord des emprunts</h1>
+        <div class="search-bar">
+            <form method="get" action="{% url 'bibliothequaire:emprunt_list' %}">
+                <input type="text" name="q" placeholder="Rechercher un emprunt..." value="{{ search_query|default:'' }}">
+                <button type="submit" class="search-btn">🔍</button>
+            </form>
+        </div>
+    </header>
+
+<div class="container-fluid">
+    <!-- En-tête de la page -->
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Nouvel emprunt</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group mr-2">
+                <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <div class="content-grid">
+            {% if form.errors %}
+                <div class="status-alert status-alert-danger" style="grid-column: span 2;">
+                    <div class="status-alert-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="status-alert-content">
+                        <div class="status-alert-title">Erreur dans le formulaire</div>
+                        <div class="status-alert-message">
+                            Veuillez corriger les erreurs suivantes :
+                            <ul>
+                                {% for field in form %}
+                                    {% for error in field.errors %}
+                                        <li><strong>{{ field.label }}</strong> : {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                                {% for error in form.non_field_errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <form method="post" id="emprunt-form" class="form-grid" novalidate>
+                {% csrf_token %}
+                <input type="hidden" id="selected_user_id" name="user" value="">
+                <input type="hidden" id="selected_exemplaire_id" name="exemplaire" value="">
+                
+                <!-- Colonne de gauche : Recherche d'exemplaire -->
+                <div class="content-column">
+                    <div class="form-card">
+                        <div class="form-card-header">
+                            <h3>Recherche d'exemplaire</h3>
+                            <span id="exemplaire-loader" class="loader"></span>
+                        </div>
+                        <div class="form-card-body">
+                            <!-- Filtres pour les exemplaires -->
+                            <div class="filter-container">
+                                <button type="button" class="filter-button active" data-status="disponible">Disponibles</button>
+                                <button type="button" class="filter-button" data-status="">Tous</button>
+                            </div>
+                            
+                            <!-- Barre de recherche d'exemplaire -->
+                            <div class="search-container">
+                                <input type="text" id="exemplaire-search" class="search-input" placeholder="Titre, auteur, code exemplaire, ISBN...">
+                                <button type="button" id="search-exemplaire-btn" class="search-button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Résultats de recherche d'exemplaires -->
+                            <div id="exemplaire-results" class="search-results">
+                                <div class="p-3 text-center text-muted">Utilisez la barre de recherche pour trouver un exemplaire</div>
+                            </div>
+                            
+                            <!-- Exemplaire sélectionné -->
+                            <div id="selected-exemplaire" class="selection-container" style="display: none;">
+                                <div class="selection-title">Exemplaire sélectionné</div>
+                                <div class="selection-details">
+                                    <div class="selection-item">
+                                        <div class="selection-label">Titre</div>
+                                        <div id="selected-exemplaire-titre" class="selection-value"></div>
+                                    </div>
+                                    <div class="selection-item">
+                                        <div class="selection-label">Code</div>
+                                        <div id="selected-exemplaire-code" class="selection-value"></div>
+                                    </div>
+                                    <div class="selection-item">
+                                        <div class="selection-label">Auteur(s)</div>
+                                        <div id="selected-exemplaire-auteurs" class="selection-value"></div>
+                                    </div>
+                                    <div class="selection-item">
+                                        <div class="selection-label">État</div>
+                                        <div id="selected-exemplaire-etat" class="selection-value"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Colonne de droite : Recherche d'adhérent -->
+                <div class="content-column">
+                    <div class="form-card">
+                        <div class="form-card-header">
+                            <h3>Recherche d'adhérent</h3>
+                            <span id="adherent-loader" class="loader"></span>
+                        </div>
+                        <div class="form-card-body">
+                            <!-- Barre de recherche d'adhérent -->
+                            <div class="search-container">
+                                <input type="text" id="adherent-search" class="search-input" placeholder="Nom, prénom, email ou identifiant...">
+                                <button type="button" id="search-adherent-btn" class="search-button">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Résultats de recherche d'adhérents -->
+                            <div id="adherent-results" class="search-results">
+                                <div class="p-3 text-center text-muted">Utilisez la barre de recherche pour trouver un adhérent</div>
+                            </div>
+                            
+                            <!-- Adhérent sélectionné -->
+                            <div id="selected-adherent" class="selection-container" style="display: none;">
+                                <div class="selection-title">Adhérent sélectionné</div>
+                                <div class="selection-details">
+                                    <div class="selection-item">
+                                        <div class="selection-label">Nom</div>
+                                        <div id="selected-adherent-nom" class="selection-value"></div>
+                                    </div>
+                                    <div class="selection-item">
+                                        <div class="selection-label">Email</div>
+                                        <div id="selected-adherent-email" class="selection-value"></div>
+                                    </div>
+                                    <div class="selection-item">
+                                        <div class="selection-label">Identifiant</div>
+                                        <div id="selected-adherent-username" class="selection-value"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Informations sur l'emprunt (span sur les deux colonnes) -->
+                <div class="form-card" style="grid-column: span 2;">
+                    <div class="form-card-header">
+                        <h3>Informations sur l'emprunt</h3>
+                    </div>
+                    <div class="form-card-body">
+                        <div class="info-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+                            <div class="info-item">
+                                <div class="info-label">Date d'emprunt</div>
+                                <div class="info-value">{{ current_date|date:'d/m/Y' }}</div>
+                                <small class="form-help">Date automatique du jour</small>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Durée d'emprunt</div>
+                                <div class="info-value">
+                                    <input type="number" name="duree_jours" id="duree_jours" class="form-control" min="1" max="365" value="{{ form.duree_jours.value|default:14 }}" required>
+                                </div>
+                                <small class="form-help">Nombre de jours (modifiable)</small>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Date d'échéance</div>
+                                <div class="info-value" id="date_echeance">{{ current_date|date:'d/m/Y'|add_days:14 }}</div>
+                                <small class="form-help">Calculée automatiquement</small>
+                            </div>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="btn btn-secondary">Annuler</a>
+                            <button type="submit" id="submit-emprunt" class="btn btn-primary" disabled>
+                                <i class="fas fa-save"></i> Enregistrer l'emprunt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Gestionnaire global d'erreurs JavaScript
+    window.addEventListener('error', function(event) {
+        // Ignorer les erreurs contenant "element is null" pour éviter le blocage
+        if (event.message && event.message.includes('element is null')) {
+            console.warn('Erreur ignorée pour éviter le blocage: ' + event.message);
+            event.preventDefault();
+            return true; // Empêcher l'erreur de remonter
+        }
+    });
+    
+    $(document).ready(function() {
+        // Variables pour stocker le statut de filtre actuel
+        let currentExemplaireFilter = 'disponible';
+        
+        // Fonction pour vérifier si on peut activer le bouton de soumission
+        function checkSubmitButton() {
+            const userSelected = $('#selected_user_id').val() !== '';
+            const exemplaireSelected = $('#selected_exemplaire_id').val() !== '';
+            
+            if (userSelected && exemplaireSelected) {
+                $('#submit-emprunt').prop('disabled', false);
+            } else {
+                $('#submit-emprunt').prop('disabled', true);
+            }
+        }
+        
+        // Vérification initiale
+        checkSubmitButton();
+        
+        // Fonction pour mettre à jour la date d'échéance en fonction de la durée
+        function updateDueDate() {
+            const dureeJours = parseInt($('#duree_jours').val()) || 14;
+            const currentDate = new Date();
+            const dueDate = new Date(currentDate);
+            dueDate.setDate(currentDate.getDate() + dureeJours);
+            
+            // Formater la date (JJ/MM/AAAA)
+            const day = String(dueDate.getDate()).padStart(2, '0');
+            const month = String(dueDate.getMonth() + 1).padStart(2, '0');
+            const year = dueDate.getFullYear();
+            
+            $('#date_echeance').text(`${day}/${month}/${year}`);
+        }
+        
+        // Mettre à jour la date d'échéance lorsque la durée change
+        $('#duree_jours').on('input', updateDueDate);
+        
+        // Gestion des filtres pour les exemplaires
+        $('.filter-button').click(function() {
+            $('.filter-button').removeClass('active');
+            $(this).addClass('active');
+            currentExemplaireFilter = $(this).data('status');
+            
+            // Si une recherche a déjà été effectuée, relancer la recherche avec le nouveau filtre
+            const query = $('#exemplaire-search').val().trim();
+            if (query.length >= 2) {
+                searchExemplaires(query);
+            }
+        });
+        
+        // Fonction de recherche d'adhérents
+        function searchAdherents(query) {
+            $('#adherent-loader').show();
+            
+            // Afficher les détails de la requête pour le débogage
+            console.log('Début recherche adhérents avec query:', query);
+            
+            // Construire l'URL complète pour débogage
+            const url = '{% url "bibliothequaire:emprunt_create" %}';
+            console.log('URL de recherche adhérents:', url);
+            
+            $.ajax({
+                url: url,
+                data: {
+                    'search_adherent': true,
+                    'query': query
+                },
+                dataType: 'json',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                },
+                success: function(data) {
+                    console.log('Réponse reçue pour adhérents:', data);
+                    
+                    const results = $('#adherent-results');
+                    results.empty();
+                    
+                    if (!data.adherents || data.adherents.length === 0) {
+                        console.log('Aucun adhérent trouvé');
+                        results.html('<div class="p-3 text-center text-muted">Aucun adhérent trouvé</div>');
+                    } else {
+                        console.log(`${data.adherents.length} adhérents trouvés`);
+                        $.each(data.adherents, function(index, adherent) {
+                            console.log('Affichage adhérent:', adherent);
+                            const adherentItem = $(`
+                                <div class="result-item select-adherent" data-id="${adherent.id}" data-nom="${adherent.nom}" data-email="${adherent.email}" data-username="${adherent.username}">
+                                    <div class="result-title">${adherent.nom}</div>
+                                    <div class="result-subtitle">${adherent.email}</div>
+                                    <div class="result-meta">
+                                        <span>ID: ${adherent.username}</span>
+                                    </div>
+                                </div>
+                            `);
+                            results.append(adherentItem);
+                        });
+                    }
+                    $('#adherent-loader').hide();
+                },
+                error: function(xhr, status, error) {
+                    console.error('Erreur AJAX adhérents:', status, error);
+                    console.error('Détails de la réponse:', xhr.responseText);
+                    $('#adherent-results').html('<div class="p-3 text-center text-danger">Erreur lors de la recherche</div>');
+                    $('#adherent-loader').hide();
+                }
+            });
+        }
+        
+        // Fonction de recherche d'exemplaires
+        function searchExemplaires(query) {
+            $('#exemplaire-loader').show();
+            
+            // Afficher les détails de la requête pour le débogage
+            console.log('Début recherche exemplaires avec query:', query);
+            console.log('Filtre de statut actuel:', currentExemplaireFilter);
+            
+            // Construire l'URL complète pour débogage
+            const url = '{% url "bibliothequaire:emprunt_create" %}';
+            console.log('URL de recherche exemplaires:', url);
+            
+            $.ajax({
+                url: url,
+                data: {
+                    'search_exemplaire': true,
+                    'query': query,
+                    'status': currentExemplaireFilter
+                },
+                dataType: 'json',
+                beforeSend: function(xhr) {
+                    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                },
+                success: function(data) {
+                    console.log('Réponse reçue pour exemplaires:', data);
+                    
+                    const results = $('#exemplaire-results');
+                    results.empty();
+                    
+                    if (!data.exemplaires || data.exemplaires.length === 0) {
+                        console.log('Aucun exemplaire trouvé');
+                        results.html('<div class="p-3 text-center text-muted">Aucun exemplaire trouvé</div>');
+                    } else {
+                        console.log(`${data.exemplaires.length} exemplaires trouvés`);
+                        $.each(data.exemplaires, function(index, exemplaire) {
+                            console.log('Affichage exemplaire:', exemplaire);
+                            // Déterminer la classe CSS pour le badge de statut
+                            let statusClass = 'status-badge ';
+                            if (exemplaire.status.toLowerCase().includes('disponible')) {
+                                statusClass += 'status-disponible';
+                            } else if (exemplaire.status.toLowerCase().includes('emprunte')) {
+                                statusClass += 'status-emprunte';
+                            } else if (exemplaire.status.toLowerCase().includes('reserve')) {
+                                statusClass += 'status-reserve';
+                            }
+                            
+                            const exemplaireItem = $(`
+                                <div class="result-item select-exemplaire" 
+                                     data-id="${exemplaire.id}" 
+                                     data-titre="${exemplaire.titre}" 
+                                     data-code="${exemplaire.code}" 
+                                     data-auteurs="${exemplaire.auteurs}" 
+                                     data-etat="${exemplaire.etat}">
+                                    <div class="result-title">${exemplaire.titre}</div>
+                                    <div class="result-subtitle">Code: ${exemplaire.code}</div>
+                                    <div class="result-meta">
+                                        <span>${exemplaire.auteurs || 'Auteur inconnu'}</span>
+                                        <span class="${statusClass}">${exemplaire.status}</span>
+                                    </div>
+                                </div>
+                            `);
+                            results.append(exemplaireItem);
+                        });
+                    }
+                    $('#exemplaire-loader').hide();
+                },
+                error: function() {
+                    $('#exemplaire-results').html('<div class="p-3 text-center text-danger">Erreur lors de la recherche</div>');
+                    $('#exemplaire-loader').hide();
+                }
+            });
+        }
+        
+        // Recherche d'adhérent
+        $('#search-adherent-btn').click(function() {
+            try {
+                const query = $('#adherent-search').val().trim();
+                // Suppression de la vérification de longueur minimale
+                searchAdherents(query);
+                console.log('Recherche adhérent lancée avec succès');
+            } catch (error) {
+                console.error('Erreur lors du lancement de la recherche adhérent:', error);
+                alert('Une erreur est survenue lors de la recherche. Veuillez réessayer.');
+            }
+        });
+        
+        // Recherche d'exemplaire
+        $('#search-exemplaire-btn').click(function() {
+            try {
+                const query = $('#exemplaire-search').val().trim();
+                // Suppression de la vérification de longueur minimale
+                searchExemplaires(query);
+                console.log('Recherche exemplaire lancée avec succès');
+            } catch (error) {
+                console.error('Erreur lors du lancement de la recherche exemplaire:', error);
+                alert('Une erreur est survenue lors de la recherche. Veuillez réessayer.');
+            }
+        });
+        
+        // Recherche avec la touche Entrée
+        // Recherche avec la touche Entrée - utilisation de keydown au lieu de keypress
+        $('#adherent-search').on('keydown', function(e) {
+            if (e.which === 13 || e.keyCode === 13) {
+                e.preventDefault(); // Empêcher le comportement par défaut en premier
+                $('#search-adherent-btn').click();
+                console.log('Touche Entrée détectée sur champ adherent-search');
+            }
+        });
+        
+        $('#exemplaire-search').on('keydown', function(e) {
+            if (e.which === 13 || e.keyCode === 13) {
+                e.preventDefault(); // Empêcher le comportement par défaut en premier
+                $('#search-exemplaire-btn').click();
+                console.log('Touche Entrée détectée sur champ exemplaire-search');
+            }
+        });
+        
+        // Sélection d'un adhérent
+        $(document).on('click', '.select-adherent', function() {
+            const id = $(this).data('id');
+            const nom = $(this).data('nom');
+            const email = $(this).data('email');
+            const username = $(this).data('username');
+            
+            $('#selected_user_id').val(id);
+            $('#selected-adherent-nom').text(nom);
+            $('#selected-adherent-email').text(email);
+            $('#selected-adherent-username').text(username);
+            
+            $('#selected-adherent').show();
+            
+            // Vérification du bouton de soumission
+            checkSubmitButton();
+        });
+        
+        // Sélection d'un exemplaire
+        $(document).on('click', '.select-exemplaire', function() {
+            const id = $(this).data('id');
+            const titre = $(this).data('titre');
+            const code = $(this).data('code');
+            const auteurs = $(this).data('auteurs');
+            const etat = $(this).data('etat');
+            
+            $('#selected_exemplaire_id').val(id);
+            $('#selected-exemplaire-titre').text(titre);
+            $('#selected-exemplaire-code').text(code);
+            $('#selected-exemplaire-auteurs').text(auteurs || 'Non spécifié');
+            $('#selected-exemplaire-etat').text(etat || 'Non spécifié');
+            
+            $('#selected-exemplaire').show();
+            
+            // Vérification du bouton de soumission
+            checkSubmitButton();
+        });
+    });
+</script>
+{% endblock %}

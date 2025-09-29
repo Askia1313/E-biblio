@@ -1,0 +1,236 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Retour de livre{% endblock %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Retour de livre</h1>
+        <div class="search-bar">
+            <div class="search-info">
+                <span>Emprunt #{{ emprunt.id }}</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="action-btn">
+            📊 Tableau de bord
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_list' %}" class="action-btn">
+            📃 Liste des emprunts
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="action-btn">
+            👁️ Détails
+        </a>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="content-wrapper">
+        <div class="content-grid">
+            <!-- Colonne de gauche: Informations -->
+            <div class="content-column">
+                <!-- Informations sur l'emprunt -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur l'emprunt</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">ID de l'emprunt</div>
+                                <div class="info-value">{{ emprunt.id }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Statut actuel</div>
+                                <div class="info-value">
+                                    {% if emprunt.status == 'active' %}
+                                        <span class="status-badge status-active">En cours</span>
+                                    {% elif emprunt.status == 'overdue' %}
+                                        <span class="status-badge status-overdue">En retard</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Date d'emprunt</div>
+                                <div class="info-value">{{ emprunt.borrowed_date|date:"d/m/Y" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Date d'échéance</div>
+                                <div class="info-value">
+                                    {% if emprunt.status == 'overdue' %}
+                                        <span class="text-overdue">{{ emprunt.due_date|date:"d/m/Y" }}</span>
+                                    {% else %}
+                                        {{ emprunt.due_date|date:"d/m/Y" }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations sur le livre -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur le livre</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="book-info">
+                            <div class="book-cover">
+                                {% if emprunt.book.couverture %}
+                                    <img src="{{ emprunt.book.couverture.url }}" alt="{{ emprunt.book.titre }}">
+                                {% else %}
+                                    <div class="no-cover">
+                                        <i class="fas fa-book"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="book-details">
+                                <h4 class="book-title">{{ emprunt.book.titre }}</h4>
+                                <p class="book-author">{{ emprunt.book.auteurs_list }}</p>
+                                <p class="book-isbn">ISBN: {{ emprunt.book.isbn }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations sur l'adhérent -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Informations sur l'adhérent</h3>
+                    </div>
+                    <div class="info-card-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Nom complet</div>
+                                <div class="info-value">{{ emprunt.user.get_full_name }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Code adhérent</div>
+                                <div class="info-value">{{ emprunt.user.code_lecteur }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">
+                                    {% if emprunt.user.email %}
+                                        {{ emprunt.user.email }}
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Téléphone</div>
+                                <div class="info-value">
+                                    {% if emprunt.user.telephone %}
+                                        {{ emprunt.user.telephone }}
+                                    {% else %}
+                                        <span class="text-muted">Non renseigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne de droite: Formulaire -->
+            <div class="content-column">
+                <!-- Formulaire de retour -->
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3>Formulaire de retour</h3>
+                    </div>
+                    <div class="form-card-body">
+                        {% if emprunt.status == 'overdue' %}
+                            <div class="status-alert status-alert-warning">
+                                <div class="status-alert-icon">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div class="status-alert-content">
+                                    <h4>Retour en retard</h4>
+                                    <p>Ce livre est retourné avec <strong>{{ emprunt.due_date|timeuntil:current_date }}</strong> de retard.</p>
+                                    {% if emprunt.calculate_late_fee > 0 %}
+                                        <p>Des frais de retard de <strong>{{ emprunt.calculate_late_fee }} €</strong> seront appliqués.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <form method="post" novalidate>
+                            {% csrf_token %}
+                            
+                            <div class="form-group">
+                                <label for="{{ form.etat.id_for_label }}">{{ form.etat.label }}</label>
+                                {{ form.etat }}
+                                {% if form.etat.help_text %}
+                                    <div class="form-help">{{ form.etat.help_text }}</div>
+                                {% endif %}
+                                {% if form.etat.errors %}
+                                    <div class="form-error">
+                                        {% for error in form.etat.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+                                {{ form.notes }}
+                                {% if form.notes.help_text %}
+                                    <div class="form-help">{{ form.notes.help_text }}</div>
+                                {% endif %}
+                                {% if form.notes.errors %}
+                                    <div class="form-error">
+                                        {% for error in form.notes.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="form-actions">
+                                <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn btn-secondary">Annuler</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check-circle"></i> Confirmer le retour
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Afficher un avertissement si l'état est "perdu"
+        $('#id_etat').change(function() {
+            if ($(this).val() === 'perdu') {
+                if (!$('#warning-perdu').length) {
+                    $('<div id="warning-perdu" class="alert alert-danger mt-3">' +
+                      '<i class="fas fa-exclamation-triangle"></i> ' +
+                      '<strong>Attention :</strong> En marquant ce livre comme perdu, il ne sera pas réintégré au stock disponible.' +
+                      '</div>').insertAfter($(this).parent());
+                }
+            } else {
+                $('#warning-perdu').remove();
+            }
+        });
+    });
+</script>
+{% endblock %}

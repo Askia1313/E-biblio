@@ -1,0 +1,70 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+  <button class="mobile-menu" onclick="openSidebar()">Menu Principal</button>
+
+  <header class="header">
+    <h1>Exemplaires perdus</h1>
+    <div class="header-actions">
+      <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="btn-back">← Tableau de bord</a>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="card-body">
+      {% if exemplaires_perdus %}
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Code exemplaire</th>
+              <th>Titre</th>
+              <th>État</th>
+              <th>Statut</th>
+              <th>Dernière maj</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ex in exemplaires_perdus %}
+            <tr>
+              <td>{{ ex.code_exemplaire }}</td>
+              <td>
+                {% if ex.livre %}
+                  <a href="{% url 'bibliothequaire:livre_detail' ex.livre.id %}">{{ ex.livre.titre }}</a>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>{{ ex.etat|default:'—' }}</td>
+              <td><span class="status-badge status-{{ ex.status }}">{{ ex.get_status_display }}</span></td>
+              <td>{% if ex.updated_at %}{{ ex.updated_at|date:'d/m/Y H:i' }}{% else %}—{% endif %}</td>
+              <td>
+                <form action="{% url 'bibliothequaire:exemplaire_restore' ex.id %}" method="post" onsubmit="return confirm('Restaurer cet exemplaire en disponible ?');">
+                  {% csrf_token %}
+                  <button type="submit" class="action-btn">Restaurer</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-content">Aucun exemplaire marqué comme perdu.</p>
+      {% endif %}
+    </div>
+  </div>
+</main>
+
+<style>
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,.05); }
+  .card-body { padding: 1rem; }
+  .table { width: 100%; border-collapse: collapse; }
+  .table th, .table td { padding: .75rem; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  .status-badge { padding: .25rem .5rem; border-radius: 8px; background: #f3f4f6; font-size: .85rem; }
+  .btn-back { display:inline-flex; align-items:center; padding: .5rem 1rem; background:#f3f4f6; color:#4b5563; border-radius:8px; text-decoration:none; }
+  .empty-content { color:#9ca3af; font-style: italic; }
+</style>
+{% endblock %}

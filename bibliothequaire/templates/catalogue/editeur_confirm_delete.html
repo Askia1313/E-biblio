@@ -1,0 +1,212 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Supprimer un Éditeur</h1>
+        <div class="header-actions">
+            <a href="{% url 'bibliothequaire:editeur_detail' editeur.id %}" class="btn-back">
+                ← Retour aux détails
+            </a>
+        </div>
+    </header>
+
+    <!-- Confirmation de suppression -->
+    <div class="delete-confirmation">
+        <div class="warning-icon">⚠️</div>
+        
+        <h2>Êtes-vous sûr de vouloir supprimer cet éditeur ?</h2>
+        
+        <div class="publisher-info">
+            <div class="publisher-logo">
+                {% if editeur.logo %}
+                <img src="{{ editeur.logo.url }}" alt="{{ editeur.name }}">
+                {% else %}
+                <div class="no-logo">
+                    <span>🏢</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="publisher-details">
+                <h3>{{ editeur.name }}</h3>
+                
+                {% if editeur.country %}
+                <p class="country">{{ editeur.country }}</p>
+                {% endif %}
+                
+                {% if editeur.website %}
+                <p class="website">
+                    <a href="{{ editeur.website }}" target="_blank">{{ editeur.website }}</a>
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="warning-message">
+            <p><strong>Attention :</strong> Cet éditeur est associé à <strong>{{ editeur.books.count }} livre(s)</strong> dans la bibliothèque.</p>
+            <p>La suppression de cet éditeur entraînera la dissociation de tous ses livres. Les livres ne seront pas supprimés, mais ils n'auront plus cet éditeur associé.</p>
+        </div>
+        
+        <div class="confirmation-actions">
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" class="btn-delete">Confirmer la suppression</button>
+            </form>
+            <a href="{% url 'bibliothequaire:editeur_detail' editeur.id %}" class="btn-cancel">Annuler</a>
+        </div>
+    </div>
+</main>
+
+<style>
+    .delete-confirmation {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        text-align: center;
+    }
+    
+    .warning-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+    
+    .delete-confirmation h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        margin-bottom: 2rem;
+    }
+    
+    .publisher-info {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background-color: #f9fafb;
+        border-radius: 10px;
+    }
+    
+    .publisher-logo {
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: white;
+        border-radius: 10px;
+        padding: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .publisher-logo img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    
+    .no-logo {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e5e7eb;
+        border-radius: 8px;
+        font-size: 3rem;
+        color: #6b7280;
+    }
+    
+    .publisher-details {
+        text-align: left;
+    }
+    
+    .publisher-details h3 {
+        font-size: 1.25rem;
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+    }
+    
+    .country {
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+    }
+    
+    .website {
+        color: #6b7280;
+    }
+    
+    .website a {
+        color: #2563eb;
+        text-decoration: none;
+    }
+    
+    .website a:hover {
+        text-decoration: underline;
+    }
+    
+    .warning-message {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background-color: #fee2e2;
+        border-radius: 8px;
+        color: #b91c1c;
+    }
+    
+    .confirmation-actions {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .btn-delete {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #f87171, #ef4444);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+    
+    .btn-cancel {
+        padding: 0.75rem 1.5rem;
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-cancel:hover {
+        background-color: #e5e7eb;
+    }
+    
+    @media (max-width: 640px) {
+        .publisher-info {
+            flex-direction: column;
+        }
+        
+        .publisher-details {
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}

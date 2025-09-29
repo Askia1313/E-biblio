@@ -1,0 +1,369 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Détails de l'Éditeur</h1>
+        <div class="header-actions">
+            <a href="{% url 'bibliothequaire:editeur_list' %}" class="btn-back">
+                ← Retour à la liste
+            </a>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:editeur_update' editeur.id %}" class="action-btn">
+            ✏️ Modifier
+        </a>
+        <a href="{% url 'bibliothequaire:editeur_delete' editeur.id %}" class="action-btn danger">
+            🗑️ Supprimer
+        </a>
+    </div>
+
+    <!-- Détails de l'éditeur -->
+    <div class="publisher-details">
+        <div class="publisher-header">
+            <div class="publisher-logo">
+                {% if editeur.logo %}
+                <img src="{{ editeur.logo.url }}" alt="{{ editeur.name }}">
+                {% else %}
+                <div class="no-logo">
+                    <span>🏢</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="publisher-info">
+                <h2>{{ editeur.name }}</h2>
+                
+                <div class="publisher-meta">
+                    {% if editeur.country %}
+                    <div class="meta-item">
+                        <span class="meta-label">Pays:</span>
+                        <span class="meta-value">{{ editeur.country }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if editeur.website %}
+                    <div class="meta-item">
+                        <span class="meta-label">Site web:</span>
+                        <span class="meta-value">
+                            <a href="{{ editeur.website }}" target="_blank" class="website-link">{{ editeur.website }}</a>
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if editeur.email %}
+                    <div class="meta-item">
+                        <span class="meta-label">Email:</span>
+                        <span class="meta-value">
+                            <a href="mailto:{{ editeur.email }}">{{ editeur.email }}</a>
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    {% if editeur.phone %}
+                    <div class="meta-item">
+                        <span class="meta-label">Téléphone:</span>
+                        <span class="meta-value">{{ editeur.phone }}</span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="meta-item">
+                        <span class="meta-label">Nombre de livres:</span>
+                        <span class="meta-value">{{ editeur.books.count }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="publisher-sections">
+            <div class="publisher-section">
+                <h3>Description</h3>
+                <div class="section-content">
+                    {% if editeur.description %}
+                    <p>{{ editeur.description|linebreaks }}</p>
+                    {% else %}
+                    <p class="empty-content">Aucune description disponible</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if editeur.address %}
+            <div class="publisher-section">
+                <h3>Adresse</h3>
+                <div class="section-content">
+                    <p>{{ editeur.address|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="publisher-section">
+                <h3>Livres publiés</h3>
+                <div class="section-content">
+                    {% if editeur.books.all %}
+                    <div class="books-grid">
+                        {% for livre in editeur.books.all %}
+                        <div class="book-card">
+                            <div class="book-cover">
+                                {% if livre.image_couverture %}
+                                <img src="{{ livre.image_couverture.url }}" alt="{{ livre.titre }}">
+                                {% else %}
+                                <div class="no-cover">
+                                    <span>Pas d'image</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="book-info">
+                                <h4>{{ livre.titre }}</h4>
+                                <p class="book-author">
+                                    {% for auteur in livre.auteurs.all %}
+                                    {{ auteur.full_name }}{% if not forloop.last %}, {% endif %}
+                                    {% endfor %}
+                                </p>
+                                {% if livre.date_publication %}
+                                <p class="book-year">{{ livre.date_publication|date:"Y" }}</p>
+                                {% endif %}
+                                <a href="{% url 'bibliothequaire:livre_detail' livre.id %}" class="btn-view-book">Voir détails</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="empty-content">Aucun livre disponible pour cet éditeur</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<style>
+    .publisher-details {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+    }
+    
+    .publisher-header {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .publisher-logo {
+        flex-shrink: 0;
+        width: 150px;
+        height: 150px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        padding: 1rem;
+    }
+    
+    .publisher-logo img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    
+    .no-logo {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f3f4f6;
+        border-radius: 10px;
+        font-size: 3rem;
+        color: #6b7280;
+    }
+    
+    .publisher-info {
+        flex: 1;
+    }
+    
+    .publisher-info h2 {
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+        color: #1f2937;
+    }
+    
+    .publisher-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .meta-item {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0.75rem;
+    }
+    
+    .meta-label {
+        font-weight: 600;
+        color: #4b5563;
+        margin-bottom: 0.25rem;
+    }
+    
+    .meta-value {
+        color: #1f2937;
+    }
+    
+    .meta-value a {
+        color: #2563eb;
+        text-decoration: none;
+    }
+    
+    .meta-value a:hover {
+        text-decoration: underline;
+    }
+    
+    .publisher-sections {
+        margin-top: 2rem;
+    }
+    
+    .publisher-section {
+        margin-bottom: 2rem;
+    }
+    
+    .publisher-section h3 {
+        font-size: 1.25rem;
+        color: #1f2937;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .section-content {
+        color: #4b5563;
+        line-height: 1.6;
+    }
+    
+    .empty-content {
+        color: #9ca3af;
+        font-style: italic;
+    }
+    
+    .books-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 1.5rem;
+    }
+    
+    .book-card {
+        background-color: #f9fafb;
+        border-radius: 10px;
+        overflow: hidden;
+        transition: transform 0.2s ease;
+    }
+    
+    .book-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .book-cover {
+        height: 250px;
+    }
+    
+    .book-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .no-cover {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #e5e7eb;
+        color: #6b7280;
+        text-align: center;
+    }
+    
+    .book-info {
+        padding: 1rem;
+    }
+    
+    .book-info h4 {
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+        color: #1f2937;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .book-author {
+        font-size: 0.875rem;
+        color: #4b5563;
+        margin-bottom: 0.5rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .book-year {
+        font-size: 0.875rem;
+        color: #6b7280;
+        margin-bottom: 0.75rem;
+    }
+    
+    .btn-view-book {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background-color: #dbeafe;
+        color: #2563eb;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 0.875rem;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-view-book:hover {
+        background-color: #bfdbfe;
+    }
+    
+    .website-link {
+        color: #2563eb;
+        text-decoration: none;
+    }
+    
+    .website-link:hover {
+        text-decoration: underline;
+    }
+    
+    @media (max-width: 768px) {
+        .publisher-header {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .publisher-logo {
+            margin-bottom: 1.5rem;
+        }
+        
+        .publisher-meta {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

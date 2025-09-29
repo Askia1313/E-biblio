@@ -1,0 +1,303 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}
+    {% if adherent %}Modifier l'adhérent{% else %}Ajouter un adhérent{% endif %}
+{% endblock %}
+
+{% block content %}
+<style>
+    /* Styles spécifiques au formulaire adhérent */
+    .adherent-form {
+        padding: 1rem 0;
+    }
+    .form-container {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        margin-top: 1.5rem;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
+    .form-header {
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .form-header h2 {
+        font-size: 1.5rem;
+        color: #1f2937;
+        font-weight: 600;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+    
+    .form-field {
+        margin-bottom: 1rem;
+    }
+    
+    .form-field label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #4b5563;
+    }
+    
+    .required {
+        color: #ef4444;
+    }
+    
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background-color: white;
+        font-size: 1rem;
+        color: #1f2937;
+        transition: all 0.2s ease;
+    }
+    
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .field-error {
+        margin-top: 0.5rem;
+        color: #ef4444;
+        font-size: 0.875rem;
+    }
+    
+    .alert-box {
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .alert-box.error {
+        background-color: #fee2e2;
+        border: 1px solid #fecaca;
+    }
+    
+    .alert-icon {
+        font-size: 1.25rem;
+    }
+    
+    .alert-content h4 {
+        color: #b91c1c;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+    
+    .alert-content ul {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: flex-start;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e5e7eb;
+    }
+    
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        border: none;
+        font-size: 1rem;
+    }
+    
+    .action-btn.primary {
+        background: linear-gradient(135deg, #2d4a87, #1e3a5f);
+        color: white;
+    }
+    
+    .action-btn.secondary {
+        background-color: #f3f4f6;
+        color: #4b5563;
+        border: 1px solid #e5e7eb;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+    }
+</style>
+<main class="main-content">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>{% if adherent %}Modifier l'adhérent{% else %}Ajouter un adhérent{% endif %}</h1>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|date:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:adherent_list' %}" class="action-btn">
+            ← Retour à la liste
+        </a>
+    </div>
+    
+    <style>
+    .quick-actions {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .quick-actions .action-btn {
+        background: white;
+        border: 1px solid #e5e7eb;
+        color: #4b5563;
+        font-size: 0.9rem;
+        padding: 0.5rem 1rem;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+    
+    .quick-actions .action-btn:hover {
+        background: #f9fafb;
+        transform: translateY(-1px);
+    }
+    </style>
+    
+    <div class="form-container">
+        <div class="form-header">
+            <h2>Informations de l'adhérent</h2>
+        </div>
+        
+        {% if form.errors %}
+        <div class="alert-box error">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-content">
+                <h4>Des erreurs ont été détectées dans le formulaire</h4>
+                <ul>
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li>{{ field.label }} : {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+        
+        <form method="post" novalidate class="adherent-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="{{ form.nom.id_for_label }}">Nom <span class="required">*</span></label>
+                        {{ form.nom }}
+                        {% if form.nom.errors %}
+                            <div class="field-error">{{ form.nom.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.prenom.id_for_label }}">Prénom <span class="required">*</span></label>
+                        {{ form.prenom }}
+                        {% if form.prenom.errors %}
+                            <div class="field-error">{{ form.prenom.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="{{ form.telephone.id_for_label }}">Téléphone <span class="required">*</span></label>
+                        {{ form.telephone }}
+                        {% if form.telephone.errors %}
+                            <div class="field-error">{{ form.telephone.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.date_de_naissance.id_for_label }}">Date de naissance</label>
+                        {{ form.date_de_naissance }}
+                        {% if form.date_de_naissance.errors %}
+                            <div class="field-error">{{ form.date_de_naissance.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="{{ form.ville.id_for_label }}">Ville</label>
+                        {{ form.ville }}
+                        {% if form.ville.errors %}
+                            <div class="field-error">{{ form.ville.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="form-field">
+                        <label for="{{ form.pays.id_for_label }}">Pays</label>
+                        {{ form.pays }}
+                        {% if form.pays.errors %}
+                            <div class="field-error">{{ form.pays.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="action-btn primary">
+                    {% if adherent %}✅ Mettre à jour{% else %}➕ Ajouter l'adhérent{% endif %}
+                </button>
+                <a href="{% url 'bibliothequaire:adherent_list' %}" class="action-btn secondary">
+                    ✖ Annuler
+                </a>
+            </div>
+        </form>
+</main>
+{% endblock %}

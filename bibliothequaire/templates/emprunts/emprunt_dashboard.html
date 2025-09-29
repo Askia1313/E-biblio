@@ -1,0 +1,322 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Tableau de bord des emprunts{% endblock %}
+
+{% block content %}
+<main class="main-content page-emprunt-dashboard">
+    <button class="mobile-menu" onclick="openSidebar()">
+        Menu Principal
+    </button>
+    
+    <header class="header">
+        <h1>Tableau de bord des emprunts</h1>
+        <div class="search-bar">
+            <form method="get" action="{% url 'bibliothequaire:emprunt_list' %}">
+                <input type="text" name="q" placeholder="Rechercher un emprunt..." value="{{ search_query|default:'' }}">
+                <button type="submit" class="search-btn">🔍</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:emprunt_create' %}" class="action-btn">
+            ➕ Nouvel emprunt
+        </a>
+        <a href="{% url 'bibliothequaire:emprunt_stats' %}" class="action-btn">
+            📊 Statistiques
+        </a>
+        <div class="date-time">
+            <div id="current-time">{{ current_time|time:"H:i" }}</div>
+            <div id="current-date">{{ current_date|date:"d/m/Y" }}</div>
+        </div>
+    </div>
+    
+    <!-- Contenu principal -->
+    <div class="dashboard-grid">
+        <!-- Emprunts en retard -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-exclamation-triangle text-danger"></i> Emprunts en retard</h2>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}?status=overdue" class="view-all">Voir tous</a>
+            </div>
+            <div class="card-content">
+                {% if overdue_emprunts %}
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Adhérent</th>
+                                    <th>Livre</th>
+                                    <th>Échéance</th>
+                                    <th>Retard</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emprunt in overdue_emprunts %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="table-link">
+                                                {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if emprunt.book.id %}
+                                                <a href="{% url 'bibliothequaire:livre_detail' emprunt.book.id %}" class="table-link">
+                                                    {{ emprunt.book.titre|truncatechars:30 }}
+                                                </a>
+                                            {% else %}
+                                                {{ emprunt.book.titre|default:"Livre inconnu"|truncatechars:30 }}
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-danger">{{ emprunt.due_date|date:"d/m/Y" }}</td>
+                                        <td>{{ emprunt.due_date|timeuntil }}</td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn-icon" title="Détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{% url 'bibliothequaire:emprunt_return' emprunt.id %}" class="btn-icon success" title="Retour">
+                                                    <i class="fas fa-undo"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state success">
+                        <i class="fas fa-check-circle"></i>
+                        <h3>Aucun emprunt en retard</h3>
+                        <p>Tous les emprunts sont dans les délais.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Emprunts à échéance proche -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-clock text-warning"></i> Échéances proches (7 jours)</h2>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}?status=active" class="view-all">Voir tous</a>
+            </div>
+            <div class="card-content">
+                {% if due_soon_emprunts %}
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Adhérent</th>
+                                    <th>Livre</th>
+                                    <th>Échéance</th>
+                                    <th>Reste</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emprunt in due_soon_emprunts %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="table-link">
+                                                {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if emprunt.book.id %}
+                                                <a href="{% url 'bibliothequaire:livre_detail' emprunt.book.id %}" class="table-link">
+                                                    {{ emprunt.book.titre|truncatechars:30 }}
+                                                </a>
+                                            {% else %}
+                                                {{ emprunt.book.titre|default:"Livre inconnu"|truncatechars:30 }}
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ emprunt.due_date|date:"d/m/Y" }}</td>
+                                        <td>{{ emprunt.due_date|timeuntil }}</td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn-icon" title="Détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="{% url 'bibliothequaire:emprunt_extend' emprunt.id %}" class="btn-icon info" title="Prolonger">
+                                                    <i class="fas fa-calendar-plus"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state info">
+                        <i class="fas fa-info-circle"></i>
+                        <h3>Aucune échéance proche</h3>
+                        <p>Aucun emprunt n'arrive à échéance dans les 7 prochains jours.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Derniers emprunts -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-book"></i> Derniers emprunts</h2>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}" class="view-all">Voir tous</a>
+            </div>
+            <div class="card-content">
+                {% if recent_emprunts %}
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Adhérent</th>
+                                    <th>Livre</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emprunt in recent_emprunts %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="table-link">
+                                                {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if emprunt.book.id %}
+                                                <a href="{% url 'bibliothequaire:livre_detail' emprunt.book.id %}" class="table-link">
+                                                    {{ emprunt.book.titre|truncatechars:30 }}
+                                                </a>
+                                            {% else %}
+                                                {{ emprunt.book.titre|default:"Livre inconnu"|truncatechars:30 }}
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ emprunt.borrowed_date|date:"d/m/Y" }}</td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn-icon" title="Détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state info">
+                        <i class="fas fa-info-circle"></i>
+                        <h3>Aucun emprunt récent</h3>
+                        <p>Aucun emprunt n'a été enregistré récemment.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Derniers retours -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-undo"></i> Derniers retours</h2>
+                <a href="{% url 'bibliothequaire:emprunt_list' %}?status=returned" class="view-all">Voir tous</a>
+            </div>
+            <div class="card-content">
+                {% if recent_returns %}
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Adhérent</th>
+                                    <th>Livre</th>
+                                    <th>Retourné le</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emprunt in recent_returns %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="table-link">
+                                                {{ emprunt.user.prenom }} {{ emprunt.user.nom }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if emprunt.book.id %}
+                                                <a href="{% url 'bibliothequaire:livre_detail' emprunt.book.id %}" class="table-link">
+                                                    {{ emprunt.book.titre|truncatechars:30 }}
+                                                </a>
+                                            {% else %}
+                                                {{ emprunt.book.titre|default:"Livre inconnu"|truncatechars:30 }}
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ emprunt.returned_date|date:"d/m/Y" }}</td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <a href="{% url 'bibliothequaire:emprunt_detail' emprunt.id %}" class="btn-icon" title="Détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-state info">
+                        <i class="fas fa-info-circle"></i>
+                        <h3>Aucun retour récent</h3>
+                        <p>Aucun livre n'a été retourné récemment.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventaire exemplaires -->
+    <div class="dashboard-grid">
+        <div class="dashboard-card">
+            <div class="card-header">
+                <h2><i class="fas fa-warehouse"></i> Inventaire exemplaires</h2>
+            </div>
+            <div class="card-content">
+                <div class="stats-grid">
+                    <div class="stat-card slate"><div class="stat-content"><h3>{{ total_exemplaires }}</h3><p>En circulation</p></div></div>
+                    <div class="stat-card success"><div class="stat-content"><h3>{{ available_exemplaires }}</h3><p>Disponibles</p></div></div>
+                    <div class="stat-card danger"><div class="stat-content"><h3>{{ borrowed_exemplaires }}</h3><p>Empruntés</p></div></div>
+                    <div class="stat-card amber"><div class="stat-content"><h3>{{ reserved_exemplaires }}</h3><p>Réservés</p></div></div>
+                    <div class="stat-card teal"><div class="stat-content"><h3>{{ repair_exemplaires }}</h3><p>En réparation</p></div></div>
+                    <div class="stat-card danger"><div class="stat-content"><h3>{{ lost_exemplaires }}</h3><p>Perdus</p></div></div>
+                    <div class="stat-card slate"><div class="stat-content"><h3>{{ retired_exemplaires }}</h3><p>Retirés</p></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="action-grid">
+        <h2>Actions rapides</h2>
+        <div class="action-cards">
+            <a href="{% url 'bibliothequaire:emprunt_create' %}" class="action-card success">
+                <i class="fas fa-plus-circle"></i>
+                <span>Nouvel emprunt</span>
+            </a>
+            <a href="{% url 'bibliothequaire:emprunt_list' %}?status=overdue" class="action-card danger">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Gérer les retards</span>
+            </a>
+        </div>
+    </div>
+</main>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}{% endblock %}

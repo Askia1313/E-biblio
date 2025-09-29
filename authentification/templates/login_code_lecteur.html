@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Activation de compte lecteur{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-100 bg-light">
+    <div class="col-md-7 col-lg-5">
+        <div class="card shadow-lg border-0">
+            <div class="card-body p-4">
+                <h2 class="mb-4 text-center">Activation de compte lecteur</h2>
+                <p class="text-muted mb-4">Vous êtes déjà inscrit à la bibliothèque ? Activez votre compte en ligne en utilisant votre code lecteur et votre numéro de téléphone.</p>
+                <form method="post" autocomplete="off">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_code_lecteur" class="form-label">Code lecteur</label>
+                        {{ form.code_lecteur }}
+                        {% for error in form.code_lecteur.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_telephone" class="form-label">Numéro de téléphone</label>
+                        {{ form.telephone }}
+                        {% for error in form.telephone.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <hr class="my-4">
+                    <p class="text-muted mb-3">Complétez votre profil en ligne :</p>
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label">Adresse email</label>
+                        {{ form.email }}
+                        {% for error in form.email.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_password1" class="form-label">Mot de passe</label>
+                        {{ form.password1 }}
+                        {% for error in form.password1.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_password2" class="form-label">Confirmation du mot de passe</label>
+                        {{ form.password2 }}
+                        {% for error in form.password2.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                        </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary w-100">Activer mon compte</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

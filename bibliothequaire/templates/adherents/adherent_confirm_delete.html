@@ -1,0 +1,31 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Confirmer la suppression{% endblock %}
+
+{% block content %}
+<main class="main-content">
+  <button class="mobile-menu" onclick="openSidebar()">Menu Principal</button>
+
+  <header class="header">
+    <h1>Supprimer l'adhérent</h1>
+  </header>
+
+  <div class="card" style="padding: 1.5rem;">
+    <p>Êtes-vous sûr de vouloir supprimer l'adhérent
+      <strong>{{ adherent.prenom }} {{ adherent.nom }}</strong>
+      (code: {{ adherent.code_lecteur }}) ?</p>
+
+    <form method="post" style="margin-top: 1rem; display: flex; gap: .75rem;">
+      {% csrf_token %}
+      <a href="{% url 'bibliothequaire:adherent_list' %}" class="action-btn secondary">Annuler</a>
+      <button type="submit" class="action-btn danger">Supprimer</button>
+    </form>
+  </div>
+</main>
+
+<style>
+  .action-btn.danger { background: #c62828; color: #fff; }
+  .action-btn.secondary { background: #e0e0e0; color: #333; }
+</style>
+{% endblock %}
