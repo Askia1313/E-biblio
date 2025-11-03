@@ -3,14 +3,53 @@
 ## 🔐 IDENTIFIANTS DE TEST
 
 ### 👨‍💼 Compte Bibliothécaire
-- **Email**: ___________________________
-- **Mot de passe**: ___________________________
+- **Email**: testdjango2000@gmail.com
+- **Mot de passe**: Askiakonate-13
 - **URL**: `/bibliothequaire/acceuil_bibliotequaire/`
 
 ### 📖 Compte Lecteur
-- **Email**: ___________________________
-- **Mot de passe**: ___________________________
+- **Email**: Konateaskia1@gmail.com
+- **Mot de passe**: Mounir-13
 - **URL**: `/lecteur/`
+
+---
+
+## 🤖 CHATBOT IA - RECOMMANDATIONS INTELLIGENTES
+
+### Qu'est-ce que c'est?
+
+Notre système d'IA utilise **Google Gemini API** pour recommander des livres intelligemment. Le chatbot reste spécialisé en recommandations de livres et cherche automatiquement dans la base de données.
+
+### Fonctionnalités principales
+
+- ✅ **Recommandations intelligentes**: Décrivez le livre que vous cherchez, l'IA trouve les meilleurs résultats
+- ✅ **Recherche automatique**: L'IA cherche dans le catalogue par titre, auteur, catégorie
+- ✅ **Affichage en grille**: Les livres recommandés s'affichent avec couverture, auteur, note moyenne
+- ✅ **Temps réel**: Interface Discord-like avec messages animés
+- ✅ **concept du jour**: genere automatiquement un concept du jour et des questions afin de pousser les lestceur a la recherceche
+
+### Comment l'utiliser?
+
+1. Aller à `/lecteur/chatbot/`
+2. Décrire le livre que vous cherchez (ex: "Je cherche un livre d'amour et d'aventure")
+3. L'IA recommande des livres de la bibliothèque
+4. Cliquer sur un livre pour voir les détails
+5. 
+
+### Exemple d'utilisation
+
+```
+Vous: "Je cherche un thriller psychologique"
+IA: "Voici 5 livres parfaits pour vous! 📚"
+[Affiche les livres en grille cliquable]
+```
+
+### Sécurité
+
+- ✅ Authentification requise (lecteurs uniquement)
+- ✅ Vérification que les questions concernent les livres
+- ✅ Gestion d'erreurs complète
+- ✅ Clé API sécurisée en variables d'environnement
 
 ---
 
