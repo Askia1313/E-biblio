@@ -1,0 +1,31 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Confirmer l'annulation{% endblock %}
+
+{% block content %}
+<main class="main-content">
+    <header class="header">
+        <h1>Annuler la réservation</h1>
+    </header>
+
+    <div class="card" style="padding: 1.5rem; max-width: 600px; margin: 0 auto;">
+        <p style="font-size: 1.1rem; margin-bottom: 1rem;">
+            Êtes-vous sûr de vouloir annuler la réservation de <strong>{{ reservation.book.titre }}</strong> 
+            pour <strong>{{ reservation.user.get_full_name }}</strong> ?
+        </p>
+
+        <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+            <p style="margin: 0; color: #92400e;">
+                ⚠️ Cette action ne peut pas être annulée.
+            </p>
+        </div>
+
+        <form method="post" style="display: flex; gap: 1rem;">
+            {% csrf_token %}
+            <a href="{% url 'bibliothequaire:reservation_detail' reservation.pk %}" class="action-btn" style="background: #e2e8f0; color: #333; flex: 1; text-align: center;">Annuler</a>
+            <button type="submit" class="action-btn" style="background: #ef4444; flex: 1;">Confirmer l'annulation</button>
+        </form>
+    </div>
+</main>
+{% endblock %}

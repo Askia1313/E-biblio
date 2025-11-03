@@ -1,0 +1,238 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Mon Profil Gamification{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <!-- Profil Principal -->
+        <div class="col-lg-8">
+            <!-- Stats Principales -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="mb-4">👤 {{ request.user.prenom }} {{ request.user.nom }}</h2>
+                    
+                    <div class="row text-center mb-4">
+                        <div class="col-md-3">
+                            <div class="h3 text-primary">{{ gamification.niveau }}</div>
+                            <small class="text-muted">Niveau</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="h3 text-success">{{ gamification.points_totaux }}</div>
+                            <small class="text-muted">Points</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="h3 text-info">{{ gamification.nombre_concours_participations }}</div>
+                            <small class="text-muted">Participations</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="h3 text-warning">{{ gamification.meilleur_score }}</div>
+                            <small class="text-muted">Meilleur Score</small>
+                        </div>
+                    </div>
+
+                    <!-- Progression -->
+                    <div class="mb-4">
+                        <h6 class="mb-2">Progression vers Niveau {{ gamification.niveau|add:1 }}</h6>
+                        <div class="progress" style="height: 25px;">
+                            {% widthratio gamification.points_totaux gamification.points_pour_prochain_niveau 100 as progress %}
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress }}%">
+                                {{ gamification.points_totaux }} / {{ gamification.points_pour_prochain_niveau }} pts
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Badges -->
+            {% if badges %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">🎖️ Mes Badges ({{ badges.count }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for badge in badges %}
+                        <div class="col-md-4">
+                            <div class="text-center p-3 border rounded bg-light">
+                                <div class="h3 mb-2">{{ badge.icon }}</div>
+                                <strong>{{ badge.get_badge_type_display }}</strong>
+                                <p class="small text-muted mb-0">{{ badge.description }}</p>
+                                <small class="text-muted">{{ badge.date_obtenu|date:"d/m/Y" }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Historique Participations -->
+            {% if participations %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">📊 Historique des Participations</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Concept</th>
+                                    <th>Score</th>
+                                    <th>Résultat</th>
+                                    <th>Temps</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for participation in participations %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ participation.challenge.titre }}</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">{{ participation.score }} pts</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="progress" style="width: 100px; height: 20px;">
+                                                <div class="progress-bar" role="progressbar" 
+                                                     style="width: {{ participation.pourcentage }}%"
+                                                     aria-valuenow="{{ participation.pourcentage }}" 
+                                                     aria-valuemin="0" aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                            <small class="ms-2">{{ participation.nombre_bonnes_reponses }}/{{ participation.nombre_questions }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small>
+                                            {% widthratio participation.temps_total_secondes 60 1 as minutes %}
+                                            {% widthratio participation.temps_total_secondes 60 0 as remainder %}
+                                            {{ minutes }}m {{ remainder }}s
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">{{ participation.date_participation|date:"d/m/Y H:i" }}</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Statistiques -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">📈 Statistiques</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Taux de Réussite</span>
+                            <strong>
+                                {% if gamification.nombre_concours_participations > 0 %}
+                                    {% widthratio gamification.nombre_concours_gagnes gamification.nombre_concours_participations 100 %}%
+                                {% else %}
+                                    0%
+                                {% endif %}
+                            </strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {% if gamification.nombre_concours_participations > 0 %}{% widthratio gamification.nombre_concours_gagnes gamification.nombre_concours_participations 100 %}{% else %}0{% endif %}%">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Participations</span>
+                            <strong>{{ gamification.nombre_concours_participations }}</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Concours Gagnés</span>
+                            <strong class="text-success">{{ gamification.nombre_concours_gagnes }}</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Meilleur Score</span>
+                            <strong class="text-info">{{ gamification.meilleur_score }} pts</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between">
+                            <span>Badges</span>
+                            <strong class="text-warning">{{ badges.count }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <a href="{% url 'lecteur:concept_semaine' %}" class="btn btn-primary w-100 mb-2">
+                        <i class="fas fa-book"></i> Concept de la Semaine
+                    </a>
+                    <a href="{% url 'lecteur:classement_global' %}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-trophy"></i> Classement Global
+                    </a>
+                </div>
+            </div>
+
+            <!-- Prochains Objectifs -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">🎯 Prochains Objectifs</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item">
+                            <small>
+                                <i class="fas fa-star"></i> 
+                                Atteindre le niveau {{ gamification.niveau|add:1 }}
+                            </small>
+                            <div class="progress mt-2" style="height: 10px;">
+                                {% widthratio gamification.points_totaux gamification.points_pour_prochain_niveau 100 as progress %}
+                                <div class="progress-bar" style="width: {{ progress }}%"></div>
+                            </div>
+                        </div>
+                        <div class="list-group-item">
+                            <small>
+                                <i class="fas fa-bolt"></i> 
+                                Devenir Speedrunner
+                            </small>
+                            <p class="mb-0 small text-muted">Complétez un concours en moins de 10 minutes</p>
+                        </div>
+                        <div class="list-group-item">
+                            <small>
+                                <i class="fas fa-bullseye"></i> 
+                                Devenir Perfectionist
+                            </small>
+                            <p class="mb-0 small text-muted">Obtenez 100% de bonnes réponses</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .progress {
+        background-color: #e9ecef;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+</style>
+{% endblock %}

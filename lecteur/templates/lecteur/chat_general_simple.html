@@ -1,0 +1,207 @@
+{% extends 'lecteur/base.html' %}
+
+{% block title %}Chat Général{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1><i class="fas fa-comments"></i> Chat Général</h1>
+    <p>Discutez avec tous les lecteurs de la communauté</p>
+</div>
+
+<!-- Chat Container -->
+<div class="card" style="display: flex; flex-direction: column; height: calc(100vh - 300px);">
+    <div class="card-header">
+        <h3>💬 Discussion Générale</h3>
+    </div>
+    
+    <!-- Messages -->
+    <div id="messages-container" style="flex: 1; overflow-y: auto; padding: 1.5rem; background: #f8fafc;">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="message-item" data-message-id="{{ message.id }}">
+                <div class="message-header">
+                    <div class="message-avatar">{{ message.auteur.username|first|upper }}</div>
+                    <span class="message-author">{{ message.auteur.get_full_name|default:message.auteur.username }}</span>
+                    <span class="message-time">{{ message.created_at|time:"H:i" }}</span>
+                </div>
+                <div class="message-content">{{ message.contenu }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; color: #999; padding: 2rem;">
+                <i class="fas fa-comments" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+                Aucun message pour le moment. Soyez le premier à discuter!
+            </div>
+        {% endif %}
+    </div>
+    
+    <!-- Formulaire d'envoi -->
+    <div style="padding: 1.5rem; border-top: 1px solid #f0f0f0; background: white;">
+        <form id="message-form">
+            {% csrf_token %}
+            <div style="display: flex; gap: 0.5rem;">
+                <input type="text" 
+                       id="message-input" 
+                       name="contenu" 
+                       placeholder="Écrivez votre message..." 
+                       style="flex: 1; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem;">
+                <button type="submit" class="btn" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 0.75rem 1.5rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .message-item {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: white;
+        border-radius: 8px;
+        animation: slideIn 0.3s ease;
+    }
+    
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .message-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .message-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+    
+    .message-author {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .message-time {
+        font-size: 0.8rem;
+        color: #999;
+        margin-left: auto;
+    }
+    
+    .message-content {
+        color: #555;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let lastMessageId = 0;
+    let pollInterval = null;
+    
+    // Initialiser avec les derniers messages
+    document.querySelectorAll('.message-item').forEach(item => {
+        const id = parseInt(item.dataset.messageId) || 0;
+        lastMessageId = Math.max(lastMessageId, id);
+    });
+    
+    // Polling pour les nouveaux messages
+    function startPolling() {
+        pollInterval = setInterval(function() {
+            fetch('/lecteur/api/chat/messages/?last_id=' + lastMessageId)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.messages.length > 0) {
+                        data.messages.forEach(msg => {
+                            addMessageToUI(msg);
+                            lastMessageId = Math.max(lastMessageId, msg.id);
+                        });
+                        
+                        // Scroll vers le bas
+                        const container = document.getElementById('messages-container');
+                        container.scrollTop = container.scrollHeight;
+                    }
+                });
+        }, 2000); // Polling toutes les 2 secondes
+    }
+    
+    // Ajouter un message à l'UI
+    function addMessageToUI(msg) {
+        const container = document.getElementById('messages-container');
+        
+        // Vider le message "Aucun message" s'il existe
+        const emptyMsg = container.querySelector('[style*="text-align: center"]');
+        if (emptyMsg) emptyMsg.remove();
+        
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message-item';
+        messageEl.dataset.messageId = msg.id;
+        messageEl.innerHTML = `
+            <div class="message-header">
+                <div class="message-avatar">${msg.avatar}</div>
+                <span class="message-author">${msg.auteur}</span>
+                <span class="message-time">${msg.created_at}</span>
+            </div>
+            <div class="message-content">${msg.contenu}</div>
+        `;
+        
+        container.appendChild(messageEl);
+    }
+    
+    // Envoyer un message
+    document.getElementById('message-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const input = document.getElementById('message-input');
+        const contenu = input.value.trim();
+        
+        if (!contenu) return;
+        
+        const formData = new FormData();
+        formData.append('contenu', contenu);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+        
+        fetch('/lecteur/chat/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                input.value = '';
+                addMessageToUI(data.message);
+                lastMessageId = data.message.id;
+                
+                // Scroll vers le bas
+                const container = document.getElementById('messages-container');
+                container.scrollTop = container.scrollHeight;
+            }
+        });
+    });
+    
+    // Démarrer le polling
+    startPolling();
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Chatbot - Recommandations de Livres{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <!-- Header -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <h1 class="card-title mb-2">
+                        <i class="fas fa-robot text-primary"></i> Assistant Littéraire
+                    </h1>
+                    <p class="text-muted">Décrivez le type de livre que vous cherchez et je vous proposerai les meilleures recommandations</p>
+                </div>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="card border-0 shadow-lg">
+                <!-- Messages Area -->
+                <div id="chatMessages" class="card-body" style="height: 500px; overflow-y: auto; background-color: #f8f9fa;">
+                    <!-- Messages will be added here -->
+                    <div class="text-center text-muted mt-5">
+                        <i class="fas fa-comments fa-3x mb-3"></i>
+                        <p>Bienvenue! Commencez une conversation...</p>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="card-footer border-top">
+                    <form id="chatForm" class="d-flex gap-2">
+                        {% csrf_token %}
+                        <input 
+                            type="text" 
+                            id="messageInput" 
+                            class="form-control" 
+                            placeholder="Ex: Je cherche un livre d'amour et d'aventure..."
+                            autocomplete="off"
+                        >
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Envoyer
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tips -->
+            <div class="alert alert-info mt-4" role="alert">
+                <h6 class="alert-heading">💡 Conseils d'utilisation:</h6>
+                <ul class="mb-0 small">
+                    <li>Décrivez le genre que vous aimez (romance, thriller, science-fiction, etc.)</li>
+                    <li>Mentionnez vos auteurs préférés</li>
+                    <li>Parlez de vos émotions (apaisant, palpitant, émouvant, etc.)</li>
+                    <li>Le chatbot cherchera automatiquement dans notre base de données</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Styles -->
+<style>
+    .message {
+        margin-bottom: 15px;
+        animation: slideIn 0.3s ease-in;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .message.user {
+        text-align: right;
+    }
+
+    .message.user .message-content {
+        background-color: #007bff;
+        color: white;
+        border-radius: 18px 18px 0 18px;
+        padding: 10px 15px;
+        display: inline-block;
+        max-width: 80%;
+        word-wrap: break-word;
+    }
+
+    .message.bot .message-content {
+        background-color: #e9ecef;
+        color: #333;
+        border-radius: 18px 18px 18px 0;
+        padding: 10px 15px;
+        display: inline-block;
+        max-width: 80%;
+        word-wrap: break-word;
+    }
+
+    .message.bot .message-content a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    .message.bot .message-content a:hover {
+        text-decoration: underline;
+    }
+
+    .book-card {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .book-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .book-card img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 4px;
+        margin-bottom: 8px;
+    }
+
+    .book-card-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+    }
+
+    .book-card-author {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 4px;
+    }
+
+    .book-card-rating {
+        font-size: 0.8rem;
+        color: #ffc107;
+    }
+
+    .books-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .loading {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #007bff;
+        margin: 0 2px;
+        animation: loading 1.4s infinite;
+    }
+
+    .loading:nth-child(1) {
+        animation-delay: -0.32s;
+    }
+
+    .loading:nth-child(2) {
+        animation-delay: -0.16s;
+    }
+
+    @keyframes loading {
+        0%, 60%, 100% {
+            opacity: 0.3;
+        }
+        30% {
+            opacity: 1;
+        }
+    }
+
+    #chatMessages {
+        scroll-behavior: smooth;
+    }
+</style>
+
+<!-- Scripts -->
+<script>
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const chatMessages = document.getElementById('chatMessages');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Auto-scroll to bottom
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Add message to chat
+    function addMessage(content, isUser = false, books = []) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+
+        let html = `<div class="message-content">`;
+        
+        if (isUser) {
+            html += content;
+        } else {
+            html += content.replace(/\n/g, '<br>');
+        }
+
+        // Add books if available
+        if (books && books.length > 0 && !isUser) {
+            html += '<div class="books-grid">';
+            books.forEach(book => {
+                const image = book.image_couverture || '{% static "images/no-book.png" %}';
+                const rating = book.note_moyenne ? `⭐ ${book.note_moyenne}/5` : 'Pas encore noté';
+                
+                html += `
+                    <div class="book-card" onclick="window.location.href='/lecteur/livre/${book.id}/'">
+                        <img src="${image}" alt="${book.titre}">
+                        <div class="book-card-title">${book.titre}</div>
+                        <div class="book-card-author">${book.auteurs.join(', ')}</div>
+                        <div class="book-card-rating">${rating}</div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+        }
+
+        html += '</div>';
+        messageDiv.innerHTML = html;
+        chatMessages.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    // Show loading indicator
+    function showLoading() {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message bot';
+        messageDiv.id = 'loadingMessage';
+        messageDiv.innerHTML = `
+            <div class="message-content">
+                <span class="loading"></span>
+                <span class="loading"></span>
+                <span class="loading"></span>
+            </div>
+        `;
+        chatMessages.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    // Remove loading indicator
+    function removeLoading() {
+        const loading = document.getElementById('loadingMessage');
+        if (loading) {
+            loading.remove();
+        }
+    }
+
+    // Send message
+    chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        // Add user message
+        addMessage(message, true);
+        messageInput.value = '';
+
+        // Show loading
+        showLoading();
+
+        try {
+            const response = await fetch('{% url "lecteur:chatbot_api" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+            removeLoading();
+
+            if (data.success) {
+                addMessage(data.response, false, data.books);
+            } else {
+                addMessage(`Erreur: ${data.error || 'Une erreur s\'est produite'}`, false);
+            }
+        } catch (error) {
+            removeLoading();
+            addMessage(`Erreur de connexion: ${error.message}`, false);
+        }
+
+        messageInput.focus();
+    });
+
+    // Focus on input on load
+    window.addEventListener('load', () => {
+        messageInput.focus();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,483 @@
+{% extends 'base_bibliotequaire.html' %}
+{% load static %}
+
+{% block title %}Détail de l'emprunt{% endblock %}
+
+{% block content %}
+<style>
+    .emprunt-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f1f5f9;
+    }
+    .emprunt-header h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #2d4a87, #4ade80);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+    }
+    .quick-actions {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+    }
+    .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+    }
+    .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .detail-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    @media (max-width: 1024px) {
+        .detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .card {
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.06);
+        overflow: hidden;
+        border: 1px solid #eef2f7;
+        margin-bottom: 2rem;
+    }
+    .card-header {
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 1px solid #eef2f7;
+    }
+    .card-header h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .card-body {
+        padding: 1.5rem;
+    }
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 1.5rem;
+    }
+    .info-grid.full {
+        grid-template-columns: 1fr;
+    }
+    .info-item label {
+        color: #64748b;
+        font-weight: 600;
+        font-size: 0.9rem;
+        display: block;
+        margin-bottom: 0.5rem;
+    }
+    .info-item p {
+        margin: 0;
+        font-size: 1rem;
+        color: #0f172a;
+    }
+    .badge {
+        display: inline-block;
+        padding: 0.5rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .badge.active { background: #dcfce7; color: #166534; }
+    .badge.overdue { background: #fee2e2; color: #991b1b; }
+    .badge.returned { background: #e0f2fe; color: #075985; }
+    .badge.lost { background: #f3f4f6; color: #374151; }
+    .book-section {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 2rem;
+    }
+    @media (max-width: 768px) {
+        .book-section {
+            grid-template-columns: 1fr;
+        }
+    }
+    .book-cover {
+        width: 150px;
+        height: 220px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+    }
+    .book-info h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .book-info p {
+        margin: 0 0 1rem 0;
+        color: #64748b;
+    }
+    .book-details {
+        display: grid;
+        gap: 0.75rem;
+    }
+    .book-details div {
+        color: #0f172a;
+    }
+    .book-details strong {
+        color: #64748b;
+        font-weight: 600;
+    }
+    .adherent-section {
+        text-align: center;
+    }
+    .adherent-avatar {
+        width: 120px;
+        height: 120px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 2.5rem;
+        color: white;
+        box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+    }
+    .adherent-section h3 {
+        margin: 1rem 0 0.5rem 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .adherent-code {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+    .contact-info {
+        border-top: 1px solid #eef2f7;
+        border-bottom: 1px solid #eef2f7;
+        padding: 1rem 0;
+        margin: 1rem 0;
+        text-align: left;
+    }
+    .contact-item {
+        margin-bottom: 0.75rem;
+    }
+    .contact-item strong {
+        color: #64748b;
+        font-weight: 600;
+    }
+    .contact-item p {
+        margin: 0.25rem 0 0 0;
+        color: #0f172a;
+    }
+    .borrowing-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    .borrowing-item {
+        padding: 1rem;
+        border-bottom: 1px solid #eef2f7;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background 0.2s;
+    }
+    .borrowing-item:hover {
+        background: #f8fafc;
+    }
+    .borrowing-item:last-child {
+        border-bottom: none;
+    }
+    .borrowing-title {
+        color: #0f172a;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+    .borrowing-date {
+        color: #64748b;
+        font-size: 0.85rem;
+    }
+    .alert-box {
+        padding: 1rem;
+        border-left: 4px solid #dc2626;
+        border-radius: 8px;
+        background: #fee2e2;
+        margin-top: 1.5rem;
+    }
+    .alert-box strong {
+        color: #991b1b;
+    }
+    .alert-box p {
+        margin: 0.5rem 0 0 0;
+        font-size: 1.1rem;
+        color: #991b1b;
+        font-weight: 700;
+    }
+</style>
+
+<main class="main-content">
+    <div class="emprunt-header">
+        <h1>Détail de l'emprunt #{{ emprunt.id }}</h1>
+        <a href="{% url 'bibliothequaire:emprunt_list' %}" class="action-btn" style="background: #e2e8f0; color: #333;">← Retour</a>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions">
+        <a href="{% url 'bibliothequaire:emprunt_dashboard' %}" class="action-btn" style="background: #3b82f6; color: white;">📊 Dashboard</a>
+        {% if emprunt.status == 'active' or emprunt.status == 'overdue' %}
+            <a href="{% url 'bibliothequaire:emprunt_return' emprunt.id %}" class="action-btn" style="background: #10b981; color: white;">📤 Retour du livre</a>
+            {% if emprunt.status == 'active' and emprunt.extended_count < 2 %}
+                <a href="{% url 'bibliothequaire:emprunt_extend' emprunt.id %}" class="action-btn" style="background: #f59e0b; color: white;">📅 Prolonger</a>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="detail-grid">
+        <!-- Colonne gauche -->
+        <div>
+            <!-- Informations d'emprunt -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Informations d'emprunt</h2>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Statut</label>
+                            <p><span class="badge {% if emprunt.status == 'active' %}active{% elif emprunt.status == 'overdue' %}overdue{% elif emprunt.status == 'returned' %}returned{% else %}lost{% endif %}">
+                                {% if emprunt.status == 'active' %}✓ En cours{% elif emprunt.status == 'overdue' %}⚠️ En retard{% elif emprunt.status == 'returned' %}✓ Retourné{% else %}Perdu{% endif %}
+                            </span></p>
+                        </div>
+                        <div class="info-item">
+                            <label>ID Emprunt</label>
+                            <p>#{{ emprunt.id }}</p>
+                        </div>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Date d'emprunt</label>
+                            <p>{{ emprunt.borrowed_date|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Date d'échéance</label>
+                            <p>{{ emprunt.due_date|date:"d/m/Y" }}</p>
+                        </div>
+                    </div>
+
+                    {% if emprunt.returned_date %}
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Date de retour</label>
+                            <p>{{ emprunt.returned_date|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Retourné par</label>
+                            <p>{{ emprunt.returned_to_staff.get_full_name|default:"N/A" }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Prolongations</label>
+                            <p>{{ emprunt.extended_count }} / 2</p>
+                        </div>
+                        <div class="info-item">
+                            <label>Traité par</label>
+                            <p>{{ emprunt.borrowed_by_staff.get_full_name|default:"N/A" }}</p>
+                        </div>
+                    </div>
+
+                    {% if emprunt.late_fee > 0 %}
+                    <div class="alert-box">
+                        <strong>Frais de retard</strong>
+                        <p>{{ emprunt.late_fee }} €</p>
+                    </div>
+                    {% endif %}
+
+                    {% if emprunt.notes %}
+                    <div class="info-grid full">
+                        <div class="info-item">
+                            <label>Notes</label>
+                            <p>{{ emprunt.notes }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Livre emprunté -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Livre emprunté</h2>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: 150px 1fr; gap: 2rem;">
+                        <div style="width: 150px; height: 220px; background: #f1f5f9; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 3rem;">
+                            📚
+                        </div>
+                        <div>
+                            <h3 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; font-weight: 700; color: #0f172a;">
+                                {% if emprunt.exemplaire and emprunt.exemplaire.livre %}
+                                    {{ emprunt.exemplaire.livre.titre }}
+                                {% else %}
+                                    Livre inconnu
+                                {% endif %}
+                            </h3>
+                            {% if emprunt.exemplaire and emprunt.exemplaire.livre %}
+                                <p style="margin: 0 0 1rem 0; color: #64748b;">{{ emprunt.exemplaire.livre.auteur|default:"Auteur inconnu" }}</p>
+                                
+                                <div style="display: grid; gap: 0.75rem;">
+                                    <div>
+                                        <strong style="color: #64748b;">ISBN:</strong> {{ emprunt.exemplaire.livre.isbn|default:"N/A" }}
+                                    </div>
+                                    <div>
+                                        <strong style="color: #64748b;">Code exemplaire:</strong> {{ emprunt.exemplaire.code_exemplaire|default:"N/A" }}
+                                    </div>
+                                    <div>
+                                        <strong style="color: #64748b;">Catégories:</strong>
+                                        {% for cat in emprunt.exemplaire.livre.categorie.all %}
+                                            <span style="display: inline-block; background: #e0f2fe; color: #075985; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.9rem; margin-right: 0.5rem;">{{ cat.nom }}</span>
+                                        {% empty %}
+                                            N/A
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne droite -->
+        <div>
+            <!-- Adhérent -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Adhérent</h2>
+                </div>
+                <div class="card-body" style="text-align: center;">
+                    <div style="width: 120px; height: 120px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 2.5rem; color: white; box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);">
+                        👤
+                    </div>
+                    <h3 style="margin: 1rem 0 0.5rem 0; font-size: 1.25rem; font-weight: 700; color: #0f172a;">
+                        {{ emprunt.user.get_full_name }}
+                    </h3>
+                    <p style="margin: 0 0 1rem 0; color: #64748b; font-size: 0.9rem;">{{ emprunt.user.code_lecteur }}</p>
+                    
+                    <div style="border-top: 1px solid #eef2f7; border-bottom: 1px solid #eef2f7; padding: 1rem 0; margin: 1rem 0;">
+                        <div style="margin-bottom: 0.75rem;">
+                            <strong style="color: #64748b;">📧 Email</strong>
+                            <p style="margin: 0.25rem 0 0 0; color: #0f172a;">{{ emprunt.user.email|default:"N/A" }}</p>
+                        </div>
+                        <div style="margin-bottom: 0.75rem;">
+                            <strong style="color: #64748b;">📱 Téléphone</strong>
+                            <p style="margin: 0.25rem 0 0 0; color: #0f172a;">{{ emprunt.user.telephone|default:"N/A" }}</p>
+                        </div>
+                        <div>
+                            <strong style="color: #64748b;">📍 Ville</strong>
+                            <p style="margin: 0.25rem 0 0 0; color: #0f172a;">{{ emprunt.user.ville|default:"N/A" }}</p>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'bibliothequaire:adherent_detail' emprunt.user.id %}" class="action-btn" style="width: 100%; background: #3b82f6; text-align: center;">👤 Voir le profil complet</a>
+                </div>
+            </div>
+
+            <!-- Autres emprunts -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Autres emprunts</h2>
+                </div>
+                <div class="card-body">
+                    {% with autres_emprunts=emprunt.user.borrowings.all|dictsortreversed:"borrowed_date" %}
+                        {% if autres_emprunts|length > 1 %}
+                            <div style="max-height: 400px; overflow-y: auto;">
+                                {% for autre in autres_emprunts %}
+                                    {% if autre.id != emprunt.id %}
+                                        <div style="padding: 1rem; border-bottom: 1px solid #eef2f7; display: flex; justify-content: space-between; align-items: center;">
+                                            <div>
+                                                <a href="{% url 'bibliothequaire:emprunt_detail' autre.id %}" style="color: #0f172a; font-weight: 600; text-decoration: none;">
+                                                    {% if autre.exemplaire and autre.exemplaire.livre %}
+                                                        {{ autre.exemplaire.livre.titre|truncatechars:30 }}
+                                                    {% else %}
+                                                        Livre inconnu
+                                                    {% endif %}
+                                                </a>
+                                                <p style="margin: 0.25rem 0 0 0; color: #64748b; font-size: 0.85rem;">{{ autre.borrowed_date|date:"d/m/Y" }}</p>
+                                            </div>
+                                            <span style="display: inline-block; padding: .5rem .75rem; border-radius: 999px; font-size: .85rem; font-weight: 600; {% if autre.status == 'active' %}background: #dcfce7; color: #166534;{% elif autre.status == 'overdue' %}background: #fee2e2; color: #991b1b;{% elif autre.status == 'returned' %}background: #e0f2fe; color: #075985;{% else %}background: #f3f4f6; color: #374151;{% endif %}">
+                                                {% if autre.status == 'active' %}En cours{% elif autre.status == 'overdue' %}Retard{% elif autre.status == 'returned' %}Retourné{% else %}Perdu{% endif %}
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p style="text-align: center; color: #64748b; margin: 0;">Aucun autre emprunt</p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.06);
+            overflow: hidden;
+            border: 1px solid #eef2f7;
+            margin-bottom: 2rem;
+        }
+        .card-header {
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #eef2f7;
+        }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+        @media (max-width: 1024px) {
+            div[style*="grid-template-columns: 2fr 1fr"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+</main>
+{% endblock %}

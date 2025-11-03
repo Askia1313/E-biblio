@@ -1,0 +1,56 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Concours Fermé{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-lg">
+                <div class="card-body text-center p-5">
+                    <h1 class="mb-3">🔒 Concours Fermé</h1>
+                    
+                    <div class="alert alert-danger" role="alert">
+                        <h5 class="alert-heading">❌ Accès Refusé</h5>
+                        <p class="mb-0">{{ message }}</p>
+                    </div>
+                    
+                    <div class="bg-light p-4 rounded mb-4">
+                        <p class="mb-2"><strong>Heure actuelle:</strong></p>
+                        <p class="text-muted">{{ heure_actuelle }}</p>
+                        
+                        <hr>
+                        
+                        <p class="mb-2"><strong>Horaires d'ouverture:</strong></p>
+                        <p class="text-success"><strong>Samedi 21H30 - 21H40</strong></p>
+                        <p class="small text-muted">Durée: 10 minutes</p>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <p class="mb-0">
+                            <i class="fas fa-info-circle"></i>
+                            Le concours est strictement limité à cette fenêtre de temps pour garantir l'équité entre tous les participants.
+                        </p>
+                    </div>
+                    
+                    <a href="{% url 'lecteur:concept_semaine' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-arrow-left"></i> Retour au Concept
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 15px;
+    }
+    
+    .btn-lg {
+        padding: 12px 30px;
+        font-size: 16px;
+    }
+</style>
+{% endblock %}

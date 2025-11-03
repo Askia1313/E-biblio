@@ -3,11 +3,17 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.db.models import Q, Count
 from django.core.paginator import Paginator
-from django.http import JsonResponse
+from django.http import JsonResponse, FileResponse
 from django.utils import timezone
+from django.views.decorators.http import require_http_methods
 from datetime import timedelta
-from authentification.models import Livre, CustomUser, Emprunt, Reservation, Note, Commentaire, LikeLivre
+from authentification.models import Livre, CustomUser, Emprunt, Reservation, Note, Commentaire, LikeLivre, BookCollection, ChatMessage, CollectionChatMessage
 from bibliothequaire.models import ExemplaireLivre
+from .ai_service import BookRecommendationAI
+import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Fonction pour vérifier si l'utilisateur est un lecteur
 def is_lecteur(user):
@@ -396,8 +402,338 @@ def liker_livre(request, pk):
             })
         
         if liked:
-            messages.success(request, "Livre ajouté à vos favoris ❤️")
+            messages.success(request, "Livre ajouté à vos favoris ")
         else:
             messages.info(request, "Livre retiré de vos favoris")
     
     return redirect('lecteur:livre_detail', pk=pk)
+
+# ====================================================================
+# VUE POUR TÉLÉCHARGEMENT DE LIVRES NUMÉRIQUES
+# ====================================================================
+
+@login_required
+@lecteur_required
+def telecharger_livre_numerique(request, pk):
+    """Permet à un lecteur de télécharger la version numérique d'un livre"""
+    # Récupérer le livre
+    if request.user.bibliotheque:
+        livre = get_object_or_404(
+            Livre, 
+            pk=pk, 
+            exemplairelivre__bibliotheque=request.user.bibliotheque,
+            resume_gratuit__isnull=False
+        )
+    else:
+        livre = get_object_or_404(Livre, pk=pk, resume_gratuit__isnull=False)
+    
+    # Vérifier que le fichier existe
+    if not livre.resume_gratuit:
+        messages.error(request, "La version numérique de ce livre n'est pas disponible.")
+        return redirect('lecteur:livre_detail', pk=pk)
+    
+    try:
+        # Incrémenter le compteur de téléchargements
+        livre.download_count += 1
+        livre.save(update_fields=['download_count'])
+        
+        # Enregistrer l'activité de téléchargement
+        from authentification.models import UserActivity
+        UserActivity.objects.create(
+            user=request.user,
+            action='reading_start',
+            details={'book_id': livre.id, 'title': livre.titre}
+        )
+        
+        # Retourner le fichier
+        response = FileResponse(livre.resume_gratuit.open('rb'), as_attachment=True)
+        response['Content-Disposition'] = f'attachment; filename="{livre.titre}.pdf"'
+        return response
+    except Exception as e:
+        messages.error(request, f"Erreur lors du téléchargement: {str(e)}")
+        return redirect('lecteur:livre_detail', pk=pk)
+
+
+# ====================================================================
+# VUES POUR LE CHAT EN TEMPS RÉEL
+# ====================================================================
+
+@login_required
+@lecteur_required
+@require_http_methods(["GET", "POST"])
+def chat_general(request):
+    """Affiche le chat général"""
+    
+    if request.method == 'POST':
+        # Créer un nouveau message
+        contenu = request.POST.get('contenu', '').strip()
+        
+        if contenu:
+            message = ChatMessage.objects.create(
+                auteur=request.user,
+                contenu=contenu
+            )
+            
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': True, 'message': message.to_dict()})
+            
+            return redirect('lecteur:chat_general')
+    
+    # GET - Afficher les derniers messages
+    messages_list = ChatMessage.objects.select_related('auteur').order_by('-created_at')[:50]  # Derniers 50 messages
+    messages_list = list(reversed(messages_list))  # Inverser pour afficher du plus ancien au plus récent
+    
+    # Récupérer les collections
+    collections = BookCollection.objects.filter(is_active=True).order_by('-created_at')
+    
+    context = {
+        'messages': messages_list,
+        'collections': collections,
+    }
+    return render(request, 'lecteur/chat_discord.html', context)
+
+
+@login_required
+@lecteur_required
+@require_http_methods(["GET"])
+def api_chat_messages(request):
+    """API pour récupérer les nouveaux messages du chat général (polling)"""
+    last_id = request.GET.get('last_id', 0)
+    
+    messages_list = ChatMessage.objects.filter(
+        id__gt=last_id
+    ).select_related('auteur')
+    
+    return JsonResponse({
+        'messages': [msg.to_dict() for msg in messages_list]
+    })
+
+
+@login_required
+@lecteur_required
+def collection_chat(request, collection_id):
+    """Affiche le chat d'une collection"""
+    collection = get_object_or_404(BookCollection, id=collection_id, is_active=True)
+    
+    if request.method == 'POST':
+        # Créer un nouveau message
+        contenu = request.POST.get('contenu', '').strip()
+        
+        if contenu:
+            message = CollectionChatMessage.objects.create(
+                collection=collection,
+                auteur=request.user,
+                contenu=contenu
+            )
+            
+            if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+                return JsonResponse({'success': True, 'message': message.to_dict()})
+            
+            return redirect('lecteur:collection_chat', collection_id=collection_id)
+    
+    # GET - Afficher les messages
+    messages_list = CollectionChatMessage.objects.filter(collection=collection).select_related('auteur').order_by('-created_at')[:50]
+    messages_list = list(reversed(messages_list))  # Inverser pour afficher du plus ancien au plus récent
+    
+    context = {
+        'collection': collection,
+        'messages': messages_list,
+    }
+    return render(request, 'lecteur/collection_chat_discord.html', context)
+
+
+@login_required
+@lecteur_required
+@require_http_methods(["GET"])
+def api_collection_chat_messages(request, collection_id):
+    """API pour récupérer les nouveaux messages d'une collection"""
+    collection = get_object_or_404(BookCollection, id=collection_id)
+    last_id = request.GET.get('last_id', 0)
+    
+    messages_list = CollectionChatMessage.objects.filter(
+        collection=collection,
+        id__gt=last_id
+    ).select_related('auteur')
+    
+    return JsonResponse({
+        'messages': [msg.to_dict() for msg in messages_list]
+    })
+
+
+@login_required
+@lecteur_required
+@require_http_methods(["GET"])
+def api_collections(request):
+    """API pour récupérer la liste des collections"""
+    collections = BookCollection.objects.filter(is_active=True).values('id', 'name').order_by('-created_at')
+    
+    return JsonResponse({
+        'collections': list(collections)
+    })
+
+
+@login_required
+@lecteur_required
+def get_recommendations(request, pk):
+    """Récupère les recommandations basées sur un livre"""
+    livre = get_object_or_404(Livre, id=pk)
+    
+    # Récupérer les livres similaires basés sur:
+    # 1. Même auteur
+    # 2. Même catégorie
+    # 3. Même collection
+    
+    livres_recommandes = Livre.objects.filter(
+        Q(auteur=livre.auteur) |  # Même auteur
+        Q(categorie=livre.categorie)  # Même catégorie
+    ).exclude(id=pk).distinct()[:6]
+    
+    return render(request, 'lecteur/recommendations.html', {
+        'livre': livre,
+        'livres_recommandes': livres_recommandes,
+    })
+
+
+@login_required
+@lecteur_required
+def recommendations(request):
+    """Affiche les recommandations personnalisées pour l'utilisateur"""
+    user = request.user
+    
+    # Récupérer les emprunts de l'utilisateur
+    emprunts = Emprunt.objects.filter(user=user).select_related('exemplaire__livre')
+    livres_lus = [emprunt.exemplaire.livre for emprunt in emprunts]
+    
+    if not livres_lus:
+        # Si aucun emprunt, recommander les livres populaires
+        livres_recommandes = Livre.objects.all().order_by('-nombre_emprunts')[:12]
+        collections_recommandees = BookCollection.objects.filter(is_active=True).order_by('-created_at')[:6]
+    else:
+        # Récupérer les auteurs et catégories des livres lus
+        auteur_ids = set()
+        categorie_ids = set()
+        
+        for livre in livres_lus:
+            auteur_ids.update(livre.auteurs.values_list('id', flat=True))
+            if livre.categorie:
+                categorie_ids.add(livre.categorie.id)
+        
+        # Recommander des livres similaires
+        livres_recommandes = Livre.objects.filter(
+            Q(auteurs__id__in=auteur_ids) |
+            Q(categorie__id__in=categorie_ids)
+        ).exclude(id__in=[l.id for l in livres_lus]).distinct()[:12]
+        
+        # Recommander des collections basées sur les catégories
+        collections_recommandees = BookCollection.objects.filter(
+            is_active=True
+        ).distinct()[:6]
+    
+    context = {
+        'livres_recommandes': livres_recommandes,
+        'collections_recommandees': collections_recommandees,
+        'livres_lus_count': len(livres_lus),
+    }
+    return render(request, 'lecteur/recommendations_page.html', context)
+
+
+# ====================================================================
+# VUES POUR LES COLLECTIONS
+# ====================================================================
+
+@login_required
+@lecteur_required
+def collections_list(request):
+    """Affiche toutes les collections publiques"""
+    collections = BookCollection.objects.filter(is_active=True).order_by('-created_at')
+    
+    # Pagination
+    paginator = Paginator(collections, 12)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    context = {
+        'page_obj': page_obj,
+    }
+    return render(request, 'lecteur/collections_list.html', context)
+
+
+@login_required
+@lecteur_required
+def collection_detail(request, pk):
+    """Affiche les livres d'une collection"""
+    collection = get_object_or_404(BookCollection, pk=pk, is_active=True)
+    livres = collection.books.all()
+    
+    # Pagination
+    paginator = Paginator(livres, 12)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    context = {
+        'collection': collection,
+        'page_obj': page_obj,
+    }
+    return render(request, 'lecteur/collection_detail.html', context)
+
+
+# ====================================================================
+# CHATBOT IA POUR RECOMMANDATIONS
+# ====================================================================
+
+@login_required
+@lecteur_required
+def chatbot_page(request):
+    """Page du chatbot de recommandations"""
+    return render(request, 'lecteur/chatbot.html')
+
+
+@login_required
+@lecteur_required
+@require_http_methods(["POST"])
+def chatbot_api(request):
+    """API pour le chatbot - reçoit un message et retourne une réponse"""
+    try:
+        data = json.loads(request.body)
+        user_message = data.get('message', '').strip()
+        
+        if not user_message:
+            return JsonResponse({
+                'success': False,
+                'error': 'Message vide'
+            })
+        
+        # Vérifier si c'est une question sur les livres
+        if not BookRecommendationAI.is_book_related_question(user_message):
+            return JsonResponse({
+                'success': True,
+                'response': "Je suis spécialisé en recommandations de livres. Pouvez-vous me décrire le type de livre que vous cherchez? (ex: 'Je cherche un livre d'amour et d'aventure')",
+                'books': [],
+                'off_topic': True
+            })
+        
+        # Générer la recommandation avec IA
+        try:
+            result = BookRecommendationAI.generate_recommendation(user_message)
+            return JsonResponse(result)
+        except Exception as ai_error:
+            logger.error(f"Erreur IA: {str(ai_error)}", exc_info=True)
+            return JsonResponse({
+                'success': True,
+                'response': f"Désolé, j'ai eu un problème pour traiter votre demande. Pouvez-vous reformuler? (Erreur: {str(ai_error)[:100]})",
+                'books': [],
+                'error_occurred': True
+            })
+    
+    except json.JSONDecodeError as json_error:
+        logger.error(f"Erreur JSON: {str(json_error)}")
+        return JsonResponse({
+            'success': False,
+            'error': 'Format JSON invalide'
+        })
+    except Exception as e:
+        logger.error(f"Erreur générale: {str(e)}", exc_info=True)
+        return JsonResponse({
+            'success': False,
+            'error': f"Erreur serveur: {str(e)[:100]}"
+        })

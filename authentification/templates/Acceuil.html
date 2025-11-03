@@ -14,14 +14,38 @@
             <p class="lead text-white-50 mb-4">
                 Découvrez notre collection de livres, consultez les avis de nos lecteurs et trouvez votre prochaine lecture favorite.
             </p>
-            <div class="d-flex gap-3">
-                <a href="#catalogue" class="btn btn-light btn-lg">
-                    <i class="fas fa-search me-2"></i>Explorer le catalogue
-                </a>
-                {% if not user.is_authenticated %}
-                <a href="{% url 'authentification:register' %}" class="btn btn-outline-light btn-lg">
-                    <i class="fas fa-user-plus me-2"></i>S'inscrire
-                </a>
+            <div class="d-flex gap-3 flex-wrap">
+                {% if user.is_authenticated %}
+                    {% if user.user_type == 'Bibliothecaire' %}
+                        <!-- Boutons pour Bibliothécaire -->
+                        <a href="{% url 'bibliothequaire:acceuil_bibliothequaire' %}" class="btn btn-light btn-lg">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard Bibliothécaire
+                        </a>
+                        <a href="{% url 'bibliothequaire:catalogue' %}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-book me-2"></i>Gestion Catalogue
+                        </a>
+                    {% elif user.user_type == 'Lecteur' %}
+                        <!-- Boutons pour Lecteur -->
+                        <a href="{% url 'lecteur:accueil' %}" class="btn btn-light btn-lg">
+                            <i class="fas fa-home me-2"></i>Mon Espace Lecteur
+                        </a>
+                        <a href="#catalogue" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-search me-2"></i>Explorer le catalogue
+                        </a>
+                    {% else %}
+                        <!-- Bouton par défaut -->
+                        <a href="#catalogue" class="btn btn-light btn-lg">
+                            <i class="fas fa-search me-2"></i>Explorer le catalogue
+                        </a>
+                    {% endif %}
+                {% else %}
+                    <!-- Utilisateur non connecté -->
+                    <a href="{% url 'authentification:login' %}" class="btn btn-light btn-lg">
+                        <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                    </a>
+                    <a href="{% url 'authentification:register' %}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-user-plus me-2"></i>S'inscrire
+                    </a>
                 {% endif %}
             </div>
         </div>

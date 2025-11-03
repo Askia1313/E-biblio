@@ -1,0 +1,838 @@
+{% extends 'lecteur/base.html' %}
+
+{% block title %}Chat Général{% endblock %}
+
+{% block content %}
+<style>
+    /* Discord-like styling */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .discord-container {
+        display: flex;
+        height: calc(100vh - 200px);
+        background: #36393f;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Sidebar */
+    .discord-sidebar {
+        width: 240px;
+        background: #2f3136;
+        border-right: 1px solid #202225;
+        display: flex;
+        flex-direction: column;
+        padding: 1rem 0;
+    }
+
+    .server-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 50%;
+        margin: 0.5rem auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .server-icon:hover {
+        border-radius: 40%;
+        transform: scale(1.05);
+    }
+
+    .divider {
+        height: 1px;
+        background: #202225;
+        margin: 0.5rem 0;
+    }
+
+    .channel-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+    }
+
+    .channel {
+        padding: 0.5rem 1rem;
+        color: #72767d;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .channel:hover {
+        background: #2f3136;
+        color: #fff;
+    }
+
+    .channel.active {
+        background: #3c3f45;
+        color: #fff;
+        border-left: 3px solid #7289da;
+        padding-left: calc(1rem - 3px);
+    }
+
+    /* Main chat area */
+    .discord-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #36393f;
+    }
+
+    /* Header */
+    .discord-header {
+        background: #2f3136;
+        border-bottom: 1px solid #202225;
+        padding: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .header-title {
+        color: #fff;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .header-info {
+        color: #72767d;
+        font-size: 0.85rem;
+    }
+
+    /* Messages area */
+    .discord-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .message-group {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .message-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .message-content {
+        flex: 1;
+    }
+
+    .message-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .message-author {
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .message-time {
+        color: #72767d;
+        font-size: 0.75rem;
+    }
+
+    .message-text {
+        color: #dcddde;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    /* Input area */
+    .discord-input-area {
+        background: #36393f;
+        border-top: 1px solid #202225;
+        padding: 1rem;
+    }
+
+    .input-wrapper {
+        display: flex;
+        gap: 0.5rem;
+        background: #40444b;
+        border-radius: 8px;
+        padding: 0.5rem;
+        border: 1px solid #202225;
+        transition: all 0.2s ease;
+    }
+
+    .input-wrapper:focus-within {
+        border-color: #7289da;
+        box-shadow: 0 0 0 2px rgba(114, 137, 218, 0.1);
+    }
+
+    .input-wrapper input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #dcddde;
+        font-size: 0.95rem;
+        padding: 0.5rem;
+    }
+
+    .input-wrapper input::placeholder {
+        color: #72767d;
+    }
+
+    .send-btn {
+        background: #7289da;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .send-btn:hover {
+        background: #5f73c7;
+        transform: translateY(-1px);
+    }
+
+    .send-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Scrollbar styling */
+    .discord-messages::-webkit-scrollbar,
+    .channel-list::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .discord-messages::-webkit-scrollbar-track,
+    .channel-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .discord-messages::-webkit-scrollbar-thumb,
+    .channel-list::-webkit-scrollbar-thumb {
+        background: #202225;
+        border-radius: 4px;
+    }
+
+    .discord-messages::-webkit-scrollbar-thumb:hover,
+    .channel-list::-webkit-scrollbar-thumb:hover {
+        background: #2f3136;
+    }
+
+    /* Empty state */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #72767d;
+        text-align: center;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state-text {
+        font-size: 1rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .discord-container {
+            height: calc(100vh - 150px);
+        }
+
+        .discord-sidebar {
+            width: 200px;
+        }
+
+        .channel {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
+        }
+
+        .message-author {
+            font-size: 0.9rem;
+        }
+
+        .message-text {
+            font-size: 0.95rem;
+        }
+
+        .input-wrapper input {
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .discord-container {
+            flex-direction: column;
+            height: auto;
+            min-height: calc(100vh - 150px);
+        }
+
+        .discord-sidebar {
+            width: 100%;
+            height: auto;
+            border-right: none;
+            border-bottom: 1px solid #202225;
+            flex-direction: row;
+            padding: 0.5rem;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .server-icon {
+            width: 40px;
+            height: 40px;
+            margin: 0 0.5rem 0 0;
+        }
+
+        .divider {
+            display: none;
+        }
+
+        .channel-list {
+            display: flex;
+            flex-direction: row;
+            gap: 0.5rem;
+            padding: 0;
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .channel-list > div:first-child {
+            display: none;
+        }
+
+        .channel {
+            padding: 0.4rem 0.8rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .discord-main {
+            flex: 1;
+            min-height: 400px;
+        }
+
+        .discord-messages {
+            padding: 1rem;
+        }
+
+        .message-group {
+            gap: 0.75rem;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            font-size: 0.9rem;
+        }
+
+        .message-author {
+            font-size: 0.85rem;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+        }
+
+        .message-text {
+            font-size: 0.9rem;
+        }
+
+        .discord-header {
+            padding: 0.75rem;
+        }
+
+        .header-title {
+            font-size: 0.95rem;
+        }
+
+        .header-info {
+            font-size: 0.75rem;
+        }
+
+        .header-btn {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        .discord-input-area {
+            padding: 0.75rem;
+        }
+
+        .input-wrapper {
+            padding: 0.4rem;
+        }
+
+        .input-wrapper input {
+            font-size: 0.9rem;
+            padding: 0.4rem;
+        }
+
+        .send-btn {
+            padding: 0.4rem 0.8rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .discord-container {
+            border-radius: 8px;
+        }
+
+        .discord-sidebar {
+            padding: 0.4rem;
+        }
+
+        .server-icon {
+            width: 35px;
+            height: 35px;
+            font-size: 1.2rem;
+            margin: 0 0.3rem 0 0;
+        }
+
+        .channel-list {
+            gap: 0.3rem;
+        }
+
+        .channel {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.8rem;
+        }
+
+        .channel span:first-child {
+            display: none;
+        }
+
+        .discord-messages {
+            padding: 0.75rem;
+        }
+
+        .message-group {
+            gap: 0.5rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .message-avatar {
+            width: 28px;
+            height: 28px;
+            font-size: 0.8rem;
+        }
+
+        .message-author {
+            font-size: 0.8rem;
+        }
+
+        .message-time {
+            font-size: 0.65rem;
+        }
+
+        .message-text {
+            font-size: 0.85rem;
+        }
+
+        .discord-header {
+            padding: 0.5rem;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+
+        .header-title {
+            font-size: 0.9rem;
+        }
+
+        .header-info {
+            font-size: 0.7rem;
+        }
+
+        .header-actions {
+            width: 100%;
+        }
+
+        .header-btn {
+            width: 100%;
+            padding: 0.4rem;
+            font-size: 0.75rem;
+        }
+
+        .discord-input-area {
+            padding: 0.5rem;
+        }
+
+        .input-wrapper {
+            padding: 0.3rem;
+            flex-direction: column;
+        }
+
+        .input-wrapper input {
+            font-size: 0.85rem;
+            padding: 0.3rem;
+            margin-bottom: 0.3rem;
+        }
+
+        .send-btn {
+            width: 100%;
+            padding: 0.4rem;
+            font-size: 0.8rem;
+        }
+
+        .empty-state-icon {
+            font-size: 2rem;
+        }
+
+        .empty-state-text {
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+<div class="discord-container">
+    <!-- Sidebar -->
+    <div class="discord-sidebar">
+        <div class="server-icon" title="Bibliothèque">📚</div>
+        <div class="divider"></div>
+        
+        <div class="channel-list">
+            <!-- Chat Général -->
+            <div style="padding: 0.75rem 1rem; color: #72767d; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;">
+                💬 Chat
+            </div>
+            <a href="#" class="channel active" data-channel="general" style="text-decoration: none;">
+                <span>#</span>
+                <span>général</span>
+            </a>
+            
+            <!-- Collections -->
+            <div style="padding: 0.75rem 1rem; color: #72767d; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-top: 1rem;">
+                📚 Collections
+            </div>
+            <div id="collections-list">
+                {% if collections %}
+                    {% for collection in collections %}
+                    <a href="#" class="channel collection-channel" data-collection-id="{{ collection.id }}" style="text-decoration: none;">
+                        <span>#</span>
+                        <span>{{ collection.name|truncatewords:3 }}</span>
+                    </a>
+                    {% endfor %}
+                {% else %}
+                    <div style="padding: 0.5rem 1rem; color: #72767d; font-size: 0.85rem;">
+                        Aucune collection
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main chat area -->
+    <div class="discord-main">
+        <!-- Header -->
+        <div class="discord-header">
+            <div>
+                <div class="header-title"># Général</div>
+                <div class="header-info">Discussions générales de la communauté</div>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div class="discord-messages" id="messages-container">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="message-group" data-message-id="{{ message.id }}">
+                    <div class="message-avatar">{{ message.auteur.username|first|upper }}</div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-author">{{ message.auteur.get_full_name|default:message.auteur.username }}</span>
+                            <span class="message-time">{{ message.created_at|time:"H:i" }}</span>
+                        </div>
+                        <div class="message-text">{{ message.contenu }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">💬</div>
+                    <div class="empty-state-text">Aucun message pour le moment.<br>Soyez le premier à discuter!</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Input -->
+        <div class="discord-input-area">
+            <form id="message-form">
+                {% csrf_token %}
+                <div class="input-wrapper">
+                    <input type="text" 
+                           id="message-input" 
+                           name="contenu" 
+                           placeholder="Écrivez votre message...">
+                    <button type="submit" class="send-btn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let lastMessageId = 0;
+    let pollInterval = null;
+    let currentChannel = 'general';
+    let currentCollectionId = null;
+
+    // Fonction pour charger les messages d'une collection
+    function loadCollectionMessages(collectionId) {
+        fetch(`/lecteur/api/collection/${collectionId}/chat/messages/?last_id=0`)
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('messages-container');
+                container.innerHTML = '';
+                lastMessageId = 0;
+                
+                if (data.messages.length > 0) {
+                    data.messages.forEach(msg => {
+                        addMessageToUI(msg);
+                        lastMessageId = Math.max(lastMessageId, msg.id);
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">💬</div>
+                            <div class="empty-state-text">Aucun message pour le moment.<br>Soyez le premier à discuter!</div>
+                        </div>
+                    `;
+                }
+                scrollToBottom();
+            });
+    }
+
+    // Fonction pour changer de canal
+    function switchChannel(channel, collectionId = null) {
+        // Mettre à jour l'état
+        currentChannel = channel;
+        currentCollectionId = collectionId;
+        
+        // Mettre à jour l'UI de la sidebar
+        document.querySelectorAll('.channel').forEach(ch => ch.classList.remove('active'));
+        if (channel === 'general') {
+            document.querySelector('[data-channel="general"]').classList.add('active');
+            document.querySelector('.discord-header .header-title').textContent = '# Général';
+            document.querySelector('.discord-header .header-info').textContent = 'Discussions générales de la communauté';
+        } else {
+            document.querySelector(`[data-collection-id="${collectionId}"]`).classList.add('active');
+            const collectionName = document.querySelector(`[data-collection-id="${collectionId}"] span:last-child`).textContent;
+            document.querySelector('.discord-header .header-title').textContent = `# ${collectionName}`;
+            document.querySelector('.discord-header .header-info').textContent = 'Discussion de la collection';
+        }
+        
+        // Charger les messages
+        if (channel === 'general') {
+            loadGeneralMessages();
+        } else {
+            loadCollectionMessages(collectionId);
+        }
+    }
+
+    // Fonction pour charger les messages généraux
+    function loadGeneralMessages() {
+        fetch('/lecteur/api/chat/messages/?last_id=0')
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('messages-container');
+                container.innerHTML = '';
+                lastMessageId = 0;
+                
+                if (data.messages.length > 0) {
+                    data.messages.forEach(msg => {
+                        addMessageToUI(msg);
+                        lastMessageId = Math.max(lastMessageId, msg.id);
+                    });
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">💬</div>
+                            <div class="empty-state-text">Aucun message pour le moment.<br>Soyez le premier à discuter!</div>
+                        </div>
+                    `;
+                }
+                scrollToBottom();
+            });
+    }
+
+    // Ajouter les event listeners aux canaux
+    document.querySelector('[data-channel="general"]').addEventListener('click', function(e) {
+        e.preventDefault();
+        switchChannel('general');
+    });
+
+    document.querySelectorAll('.collection-channel').forEach(channel => {
+        channel.addEventListener('click', function(e) {
+            e.preventDefault();
+            const collectionId = this.dataset.collectionId;
+            switchChannel('collection', collectionId);
+        });
+    });
+
+    // Initialiser avec les derniers messages
+    document.querySelectorAll('.message-group').forEach(item => {
+        const id = parseInt(item.dataset.messageId) || 0;
+        lastMessageId = Math.max(lastMessageId, id);
+    });
+
+    // Scroll vers le bas
+    function scrollToBottom() {
+        const container = document.getElementById('messages-container');
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // Polling pour les nouveaux messages
+    function startPolling() {
+        pollInterval = setInterval(function() {
+            let url;
+            if (currentChannel === 'general') {
+                url = '/lecteur/api/chat/messages/?last_id=' + lastMessageId;
+            } else {
+                url = `/lecteur/api/collection/${currentCollectionId}/chat/messages/?last_id=${lastMessageId}`;
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.messages.length > 0) {
+                        data.messages.forEach(msg => {
+                            addMessageToUI(msg);
+                            lastMessageId = Math.max(lastMessageId, msg.id);
+                        });
+                        scrollToBottom();
+                    }
+                });
+        }, 2000);
+    }
+
+    // Ajouter un message à l'UI
+    function addMessageToUI(msg) {
+        const container = document.getElementById('messages-container');
+
+        // Vider le message "Aucun message" s'il existe
+        const emptyState = container.querySelector('.empty-state');
+        if (emptyState) emptyState.remove();
+
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message-group';
+        messageEl.dataset.messageId = msg.id;
+        messageEl.innerHTML = `
+            <div class="message-avatar">${msg.avatar}</div>
+            <div class="message-content">
+                <div class="message-header">
+                    <span class="message-author">${msg.auteur}</span>
+                    <span class="message-time">${msg.created_at}</span>
+                </div>
+                <div class="message-text">${msg.contenu}</div>
+            </div>
+        `;
+
+        container.appendChild(messageEl);
+    }
+
+    // Envoyer un message
+    document.getElementById('message-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const input = document.getElementById('message-input');
+        const contenu = input.value.trim();
+
+        if (!contenu) return;
+
+        const formData = new FormData();
+        formData.append('contenu', contenu);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+        // Déterminer l'URL selon le canal actif
+        let url;
+        if (currentChannel === 'general') {
+            url = '/lecteur/chat/';
+        } else {
+            url = `/lecteur/collections/${currentCollectionId}/chat/`;
+        }
+
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                input.value = '';
+                addMessageToUI(data.message);
+                lastMessageId = data.message.id;
+                scrollToBottom();
+            }
+        });
+    });
+
+    // Démarrer le polling
+    startPolling();
+    scrollToBottom();
+});
+</script>
+
+{% endblock %}

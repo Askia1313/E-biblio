@@ -5,9 +5,7 @@
 
 {% block content %}
 <main class="main-content">
-    <button class="mobile-menu" onclick="openSidebar()">
-        Menu Principal
-    </button>
+
     
     <header class="header">
         <h1>Liste des emprunts</h1>
@@ -37,25 +35,20 @@
     <div class="filter-section">
         <form method="get" class="filter-form">
             <div class="filter-group">
-                <select name="status" class="filter-select">
+                <select name="status" class="filter-select" onchange="this.form.submit()">
                     <option value="" {% if not status %}selected{% endif %}>Tous les statuts</option>
                     <option value="active" {% if status == 'active' %}selected{% endif %}>En cours</option>
                     <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>En retard</option>
                     <option value="returned" {% if status == 'returned' %}selected{% endif %}>Retournés</option>
-                    <option value="extended" {% if status == 'extended' %}selected{% endif %}>Prolongés</option>
+                    <option value="lost" {% if status == 'lost' %}selected{% endif %}>Perdus</option>
                 </select>
             </div>
             <div class="filter-group">
-                <select name="sort" class="filter-select">
-                    <option value="date_desc" {% if sort == 'date_desc' %}selected{% endif %}>Date (récent → ancien)</option>
-                    <option value="date_asc" {% if sort == 'date_asc' %}selected{% endif %}>Date (ancien → récent)</option>
-                    <option value="adherent" {% if sort == 'adherent' %}selected{% endif %}>Adhérent (A-Z)</option>
-                    <option value="book" {% if sort == 'book' %}selected{% endif %}>Livre (A-Z)</option>
-                </select>
+                <input type="text" name="search" placeholder="Rechercher..." value="{{ search|default:'' }}" class="filter-select" style="padding: 0.5rem;">
             </div>
             <div class="filter-group">
                 <button type="submit" class="filter-button">
-                    <i class="fas fa-filter"></i> Filtrer
+                    🔍 Filtrer
                 </button>
             </div>
         </form>
@@ -155,10 +148,10 @@
                 <div class="pagination-container">
                     <div class="pagination">
                         {% if page_obj.has_previous %}
-                            <a href="?page=1{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                            <a href="?page=1{% if search %}&search={{ search|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
                                 <span class="pagination-icon">&laquo;</span>
                             </a>
-                            <a href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                            <a href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
                                 <span class="pagination-icon">&lsaquo;</span>
                             </a>
                         {% endif %}
@@ -167,15 +160,15 @@
                             {% if page_obj.number == num %}
                                 <span class="pagination-item active">{{ num }}</span>
                             {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-                                <a href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">{{ num }}</a>
+                                <a href="?page={{ num }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">{{ num }}</a>
                             {% endif %}
                         {% endfor %}
 
                         {% if page_obj.has_next %}
-                            <a href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                            <a href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
                                 <span class="pagination-icon">&rsaquo;</span>
                             </a>
-                            <a href="?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
+                            <a href="?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search|urlencode }}{% endif %}{% if status %}&status={{ status }}{% endif %}" class="pagination-item">
                                 <span class="pagination-icon">&raquo;</span>
                             </a>
                         {% endif %}

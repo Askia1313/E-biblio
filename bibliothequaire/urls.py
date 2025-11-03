@@ -52,6 +52,12 @@ urlpatterns = [
     path('emprunts/<int:pk>/', views.emprunt_detail, name='emprunt_detail'),
     path('emprunts/<int:pk>/retour/', views.emprunt_return, name='emprunt_return'),
     path('emprunts/<int:pk>/prolonger/', views.emprunt_extend, name='emprunt_extend'),
+    
+    # Gestion des réservations
+    path('reservations/', views.reservation_list, name='reservation_list'),
+    path('reservations/<int:pk>/', views.reservation_detail, name='reservation_detail'),
+    path('reservations/<int:pk>/statut/', views.reservation_update_status, name='reservation_update_status'),
+    path('reservations/<int:pk>/annuler/', views.reservation_cancel, name='reservation_cancel'),
 
     # Gestion des exemplaires perdus
     path('exemplaires/perdus/', views.exemplaires_perdus_list, name='livres_perdus'),
@@ -72,4 +78,11 @@ urlpatterns = [
     path('lecteur/livre/<int:pk>/', views.lecteur_livre_detail, name='lecteur_livre_detail'),
     path('lecteur/livre/<int:pk>/reserver/', views.lecteur_reserver_livre, name='lecteur_reserver_livre'),
     path('lecteur/reservation/<int:pk>/annuler/', views.lecteur_annuler_reservation, name='lecteur_annuler_reservation'),
+    
+    # Gestion des collections
+    path('collections/', views.collections_list, name='collections_list'),
+    path('collections/creer/', views.creer_collection, name='creer_collection'),
+    path('collections/<int:pk>/', views.collection_detail, name='collection_detail'),
+    path('collections/<int:pk>/modifier/', views.modifier_collection, name='modifier_collection'),
+    path('collections/<int:pk>/supprimer/', views.supprimer_collection, name='supprimer_collection'),
 ]

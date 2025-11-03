@@ -1,0 +1,367 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Concours QCM - {{ concept.titre }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            <!-- Header -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body text-center">
+                    <h1 class="mb-2">🎮 Concours QCM</h1>
+                    <h4 class="text-primary">{{ concept.titre }}</h4>
+                    <p class="text-muted">{{ nombre_questions }} questions - {{ concept.concours_samedi_duree_minutes }} minutes</p>
+                </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="card border-0 shadow-sm mb-4 bg-light">
+                <div class="card-body text-center">
+                    <h5>Temps restant: <span id="timer" class="text-danger font-weight-bold">{{ concept.concours_samedi_duree_minutes }}:00</span></h5>
+                    <div class="progress mt-3">
+                        <div id="progressBar" class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Questions -->
+            <form id="concourForm" class="mb-4">
+                {% csrf_token %}
+                {% for question in questions %}
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body">
+                        <!-- Question -->
+                        <div class="mb-3">
+                            <h6 class="mb-2">
+                                <span class="badge bg-primary">Q{{ forloop.counter }}/{{ nombre_questions }}</span>
+                                {{ question.question_text }}
+                            </h6>
+                            <small class="text-muted">
+                                Difficulté: {{ question.get_niveau_difficulte_display }} | 
+                                Points: {{ question.points }}
+                            </small>
+                        </div>
+
+                        <!-- Réponses -->
+                        <div class="list-group">
+                            <label class="list-group-item">
+                                <input type="radio" name="question_{{ question.id }}" value="A" class="form-check-input me-2">
+                                <strong>A)</strong> {{ question.reponse_a }}
+                            </label>
+                            <label class="list-group-item">
+                                <input type="radio" name="question_{{ question.id }}" value="B" class="form-check-input me-2">
+                                <strong>B)</strong> {{ question.reponse_b }}
+                            </label>
+                            <label class="list-group-item">
+                                <input type="radio" name="question_{{ question.id }}" value="C" class="form-check-input me-2">
+                                <strong>C)</strong> {{ question.reponse_c }}
+                            </label>
+                            <label class="list-group-item">
+                                <input type="radio" name="question_{{ question.id }}" value="D" class="form-check-input me-2">
+                                <strong>D)</strong> {{ question.reponse_d }}
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- Bouton Soumettre -->
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-check-circle"></i> Soumettre les Réponses
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Confirmation -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmer la Soumission</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir soumettre vos réponses?</p>
+                <p class="text-muted small">Vous ne pourrez pas modifier après la soumission.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="confirmSubmit">Confirmer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TOTAL_MINUTES = {{ concept.concours_samedi_duree_minutes }};
+    const TOTAL_SECONDS = TOTAL_MINUTES * 60;
+    let timeRemaining = TOTAL_SECONDS;
+    let startTime = Date.now();
+    let form = document.getElementById('concourForm');
+    let confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    let isSubmitting = false;
+
+    // ============ ANTI-TRICHE COMPLÈTE ============
+    
+    let cheatingDetected = false;
+    
+    // 1. Empêcher le copier-coller
+    document.addEventListener('copy', function(e) {
+        e.preventDefault();
+        cheatingDetected = true;
+        alert('⚠️ TENTATIVE DE TRICHE DÉTECTÉE: Copier-coller désactivé!');
+        submitFormWithZero();
+    });
+    
+    document.addEventListener('cut', function(e) {
+        e.preventDefault();
+        cheatingDetected = true;
+        alert('⚠️ TENTATIVE DE TRICHE DÉTECTÉE: Couper-coller désactivé!');
+        submitFormWithZero();
+    });
+    
+    // 2. Empêcher le clic droit
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        cheatingDetected = true;
+        alert('⚠️ TENTATIVE DE TRICHE DÉTECTÉE: Clic droit désactivé!');
+        submitFormWithZero();
+    });
+    
+    // 3. Empêcher TOUS les raccourcis clavier dangereux
+    document.addEventListener('keydown', function(e) {
+        // F12 - Outils de dev
+        if (e.keyCode === 123) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE TRICHE: Outils de développement!');
+            submitFormWithZero();
+        }
+        // Ctrl+Shift+I - Inspect
+        if (e.ctrlKey && e.shiftKey && e.keyCode === 73) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE TRICHE: Inspection!');
+            submitFormWithZero();
+        }
+        // Ctrl+Shift+C - Inspect element
+        if (e.ctrlKey && e.shiftKey && e.keyCode === 67) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE TRICHE: Inspection!');
+            submitFormWithZero();
+        }
+        // Ctrl+Shift+J - Console
+        if (e.ctrlKey && e.shiftKey && e.keyCode === 74) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE TRICHE: Console!');
+            submitFormWithZero();
+        }
+        // Ctrl+S - Save
+        if (e.ctrlKey && e.keyCode === 83) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE TRICHE!');
+            submitFormWithZero();
+        }
+        // Alt+Tab - Changer d'app
+        if (e.altKey && e.keyCode === 9) {
+            e.preventDefault();
+            cheatingDetected = true;
+            alert('⚠️ TENTATIVE DE QUITTER LE CONCOURS!');
+            submitFormWithZero();
+        }
+    });
+    
+    // 4. VERROUILLAGE COMPLET: Détection de changement d'onglet
+    let tabSwitchCount = 0;
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            tabSwitchCount++;
+            cheatingDetected = true;
+            alert(`⚠️ TENTATIVE DE TRICHE #${tabSwitchCount}: Vous avez quitté le concours!\n\nSi vous quittez à nouveau, vous recevrez automatiquement 0/20!`);
+            
+            if (tabSwitchCount >= 2) {
+                // Après 2 tentatives, soumettre avec 0
+                submitFormWithZero();
+            }
+        }
+    });
+    
+    // 5. Détection de fermeture de navigateur/onglet
+    window.addEventListener('beforeunload', function(e) {
+        if (!isSubmitting) {
+            // Envoyer un 0 au serveur
+            navigator.sendBeacon('{% url "lecteur:api_soumettre_concours" concept.id %}', 
+                JSON.stringify({
+                    reponses: {},
+                    temps_total: TOTAL_SECONDS - timeRemaining,
+                    cheating_attempt: true
+                })
+            );
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    
+    // 6. Empêcher le drag-drop
+    document.addEventListener('dragstart', function(e) {
+        e.preventDefault();
+    });
+    
+    // 7. Empêcher la sélection de texte (pour éviter le copier)
+    document.addEventListener('selectstart', function(e) {
+        // Permettre la sélection dans les inputs
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+        }
+    });
+    
+    // 8. Empêcher le zoom
+    document.addEventListener('wheel', function(e) {
+        if (e.ctrlKey) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+    
+    // 9. Fonction pour soumettre avec 0
+    function submitFormWithZero() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        
+        const data = {
+            reponses: {},
+            temps_total: TOTAL_SECONDS - timeRemaining,
+            cheating_attempt: true
+        };
+        
+        fetch('{% url "lecteur:api_soumettre_concours" concept.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('❌ CONCOURS ANNULÉ: Tentative de triche détectée!\n\nVous recevez 0/20');
+            window.location.href = '{% url "lecteur:concept_semaine" %}';
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+        });
+    }
+
+    // ============ TIMER ============
+    
+    function updateTimer() {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        timeRemaining = TOTAL_SECONDS - elapsed;
+
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            submitForm();
+            return;
+        }
+
+        const minutes = Math.floor(timeRemaining / 60);
+        const seconds = timeRemaining % 60;
+        document.getElementById('timer').textContent = 
+            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+        // Update progress bar
+        const progress = (elapsed / TOTAL_SECONDS) * 100;
+        const progressBar = document.getElementById('progressBar');
+        progressBar.style.width = progress + '%';
+
+        // Change color based on time
+        if (progress > 80) {
+            progressBar.className = 'progress-bar bg-danger';
+        } else if (progress > 50) {
+            progressBar.className = 'progress-bar bg-warning';
+        }
+    }
+
+    const timerInterval = setInterval(updateTimer, 1000);
+    updateTimer();
+
+    // ============ FORM SUBMISSION ============
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        confirmModal.show();
+    });
+
+    document.getElementById('confirmSubmit').addEventListener('click', submitForm);
+
+    function submitForm() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        
+        const formData = new FormData(form);
+        const reponses = {};
+
+        // Collect answers
+        {% for question in questions %}
+        const answer = document.querySelector('input[name="question_{{ question.id }}"]:checked');
+        if (answer) {
+            reponses[{{ question.id }}] = answer.value;
+        }
+        {% endfor %}
+
+        const data = {
+            reponses: reponses,
+            temps_total: TOTAL_SECONDS - timeRemaining
+        };
+
+        // Submit
+        fetch('{% url "lecteur:api_soumettre_concours" concept.id %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Redirect to results
+                window.location.href = '{% url "lecteur:concept_semaine" %}';
+            } else {
+                alert('Erreur: ' + data.error);
+                isSubmitting = false;
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Une erreur s\'est produite');
+            isSubmitting = false;
+        });
+    }
+</script>
+
+<style>
+    .list-group-item {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+    }
+
+    .list-group-item input[type="radio"]:checked + strong,
+    .list-group-item input[type="radio"]:checked {
+        color: #007bff;
+    }
+</style>
+{% endblock %}

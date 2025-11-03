@@ -1,0 +1,389 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Concept de la Semaine{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    {% if concept %}
+    <div class="row">
+        <!-- Concept Principal -->
+        <div class="col-lg-8">
+            <!-- Header -->
+            <div class="card card-header-main shadow-lg mb-4">
+                <div class="card-body">
+                    <h1 class="mb-3">📚 {{ concept.titre }}</h1>
+                    <p class="lead">{{ concept.description_courte }}</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <span class="badge bg-primary">📅 Semaine du {{ concept.semaine_debut|date:"d/m/Y" }}</span>
+                        <span class="badge bg-info">🎮 Concours samedi {{ concept.concours_samedi_heure }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explication Complète -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">📖 Explication Complète</h5>
+                </div>
+                <div class="card-body">
+                    <div class="content-text">
+                        {{ concept.explication_complete|linebreaks }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documentation -->
+            {% if concept.liens_documentation %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">🔗 Documentation & Ressources</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for lien in concept.liens_documentation %}
+                        <a href="{{ lien.url }}" target="_blank" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ lien.titre }}</h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </small>
+                            </div>
+                            <p class="mb-1 small text-muted">{{ lien.url }}</p>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Projet Concret - MASQUÉ -->
+            <!-- Le projet n'est pas affiché pour éviter la triche -->
+
+            <!-- Livres Recommandés -->
+            {% if concept.ressources_livres.all %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">📚 Livres Recommandés</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for livre in concept.ressources_livres.all %}
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                {% if livre.image_couverture %}
+                                <img src="{{ livre.image_couverture.url }}" class="card-img-top" alt="{{ livre.titre }}">
+                                {% endif %}
+                                <div class="card-body">
+                                    <h6 class="card-title">{{ livre.titre }}</h6>
+                                    <p class="card-text small text-muted">{{ livre.authors_list }}</p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small>⭐ {{ livre.note_moyenne }}/5</small>
+                                        <a href="{% url 'lecteur:livre_detail' livre.id %}" class="btn btn-sm btn-primary">
+                                            Voir
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Concours -->
+            <div class="card border-0 shadow-sm mb-4 bg-gradient">
+                <div class="card-body text-center">
+                    <h5 class="mb-3">🎮 Concours QCM</h5>
+                    <p class="text-muted">Samedi {{ concept.concours_samedi_heure }}</p>
+                    <p class="text-muted small">Durée: {{ concept.concours_samedi_duree_minutes }} minutes</p>
+                    
+                    {% if participation %}
+                    <div class="alert alert-success">
+                        <strong>✅ Vous avez participé!</strong>
+                        <p class="mb-0 mt-2">Score: <strong>{{ participation.score }} pts</strong></p>
+                        <p class="mb-0">{{ participation.nombre_bonnes_reponses }}/{{ participation.nombre_questions }} bonnes réponses</p>
+                        <p class="mb-0">Temps: {{ participation.temps_total_secondes }}s</p>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'lecteur:concours_samedi' concept.id %}" class="btn btn-primary w-100">
+                        Participer au Concours
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Classement -->
+            {% if classement %}
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0">🏆 Top 5 Classement</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for i, participation in classement|slice:":5" %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-primary me-2">{{ forloop.counter }}</span>
+                                <strong>{{ participation.user.prenom }} {{ participation.user.nom }}</strong>
+                            </div>
+                            <span class="badge bg-success">{{ participation.score }} pts</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Lien Classement -->
+            <div class="mt-3">
+                <a href="{% url 'lecteur:classement_global' %}" class="btn btn-outline-primary w-100">
+                    Voir Classement Complet
+                </a>
+            </div>
+
+            <!-- Profil Gamification -->
+            <div class="mt-3">
+                <a href="{% url 'lecteur:profil_gamification' %}" class="btn btn-outline-info w-100">
+                    Mon Profil Gamification
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+        <h5>Pas de concept cette semaine</h5>
+        <p>Revenez bientôt pour découvrir le prochain concept!</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    /* ============ GENERAL ============ */
+    .container {
+        max-width: 1200px;
+    }
+
+    /* ============ CARDS ============ */
+    .card {
+        border-radius: 15px;
+        border: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .card-header {
+        border-bottom: 2px solid #f0f0f0;
+        font-weight: 700;
+        background: linear-gradient(135deg, #f5f7fa 0%, #ffffff 100%);
+        padding: 1.5rem;
+    }
+
+    .card-body {
+        padding: 2rem;
+        background: #ffffff;
+    }
+
+    /* ============ HEADER CARD ============ */
+    .card-header-main {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+    }
+
+    .card-header-main h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 1rem;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header-main .lead {
+        font-size: 1.2rem;
+        opacity: 0.95;
+        margin-bottom: 1.5rem;
+    }
+
+    /* ============ BADGES ============ */
+    .badge {
+        padding: 10px 16px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        border-radius: 50px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        backdrop-filter: blur(10px);
+    }
+
+    .badge.bg-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+
+    .badge.bg-info {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border: none;
+    }
+
+    /* ============ CONTENT TEXT ============ */
+    .content-text {
+        line-height: 1.9;
+        font-size: 1.05rem;
+        color: #333;
+    }
+
+    .content-text p {
+        margin-bottom: 1.2rem;
+    }
+
+    /* ============ LIST GROUPS ============ */
+    .list-group-item {
+        border: none;
+        border-bottom: 1px solid #f0f0f0;
+        padding: 1.2rem 0;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+
+    .list-group-item:last-child {
+        border-bottom: none;
+    }
+
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+        padding-left: 0.5rem;
+    }
+
+    .list-group-item h6 {
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+
+    /* ============ SIDEBAR GRADIENT ============ */
+    .bg-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+    }
+
+    .bg-gradient .card-body {
+        color: white;
+        padding: 2rem;
+    }
+
+    .bg-gradient .card-header {
+        background: rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+
+    .bg-gradient h5 {
+        color: white;
+        font-weight: 700;
+    }
+
+    .bg-gradient .btn-primary {
+        background: white;
+        color: #667eea;
+        border: none;
+        font-weight: 700;
+        padding: 12px 24px;
+        border-radius: 50px;
+        transition: all 0.3s ease;
+    }
+
+    .bg-gradient .btn-primary:hover {
+        background: #f0f0f0;
+        transform: scale(1.05);
+    }
+
+    /* ============ TIMER ============ */
+    .timer-display {
+        font-size: 3rem;
+        font-weight: 800;
+        color: #667eea;
+        text-align: center;
+        margin: 1rem 0;
+        font-family: 'Courier New', monospace;
+    }
+
+    .progress {
+        height: 8px;
+        border-radius: 10px;
+        background: #e9ecef;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.3s ease;
+    }
+
+    /* ============ ALERT ============ */
+    .alert {
+        border-radius: 12px;
+        border: none;
+        padding: 1.5rem;
+    }
+
+    .alert-success {
+        background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+        color: #2d5016;
+    }
+
+    /* ============ BUTTONS ============ */
+    .btn {
+        border-radius: 50px;
+        font-weight: 700;
+        padding: 12px 28px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-outline-primary {
+        border: 2px solid #667eea;
+        color: #667eea;
+    }
+
+    .btn-outline-primary:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* ============ RESPONSIVE ============ */
+    @media (max-width: 768px) {
+        .card-header-main h1 {
+            font-size: 1.8rem;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .timer-display {
+            font-size: 2rem;
+        }
+    }
+</style>
+{% endblock %}

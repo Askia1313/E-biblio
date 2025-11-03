@@ -1,0 +1,111 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<div class="header">
+    <h1>📚 Gestion des Collections</h1>
+    <a href="{% url 'bibliothequaire:creer_collection' %}" class="btn btn-primary" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; padding: 0.75rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600;">
+        <i class="fas fa-plus"></i> Créer une collection
+    </a>
+</div>
+
+<!-- Tableau des collections -->
+<div class="table-section">
+    <div class="table-header">
+        <h2 class="table-title">Collections disponibles</h2>
+    </div>
+    
+    {% if page_obj %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Description</th>
+                    <th>Livres</th>
+                    <th>Créée par</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for collection in page_obj %}
+                <tr>
+                    <td><strong>{{ collection.name }}</strong></td>
+                    <td>{{ collection.description|truncatewords:10 }}</td>
+                    <td>
+                        <span class="badge bg-info">{{ collection.books.count }} livre{{ collection.books.count|pluralize }}</span>
+                    </td>
+                    <td>{{ collection.created_by.get_full_name|default:collection.created_by.username }}</td>
+                    <td>
+                        {% if collection.is_active %}
+                            <span class="status available">Actif</span>
+                        {% else %}
+                            <span class="status borrowed">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="actions-cell">
+                            <div class="action-buttons">
+                                <a href="{% url 'bibliothequaire:collection_detail' collection.pk %}" class="action-button view" title="Voir">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'bibliothequaire:modifier_collection' collection.pk %}" class="action-button extend" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'bibliothequaire:supprimer_collection' collection.pk %}" class="action-button return" title="Supprimer" onclick="return confirm('Êtes-vous sûr?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav style="margin-top: 2rem; text-align: center;">
+        <ul class="pagination" style="justify-content: center;">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">Première</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédente</a>
+                </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% else %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivante</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Dernière</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div style="text-align: center; padding: 3rem;">
+        <i class="fas fa-inbox" style="font-size: 3rem; color: #ddd; margin-bottom: 1rem; display: block;"></i>
+        <p style="color: #999;">Aucune collection pour le moment.</p>
+        <a href="{% url 'bibliothequaire:creer_collection' %}" class="btn btn-primary" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; padding: 0.75rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600; margin-top: 1rem;">
+            <i class="fas fa-plus"></i> Créer une collection
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

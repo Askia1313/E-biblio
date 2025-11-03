@@ -9,13 +9,13 @@ from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.conf import settings
 from django.template.loader import render_to_string
-from authentification.models import Livre, Author, Publisher, Category, Language, CustomUser, Emprunt, Reservation
+from authentification.models import Livre, Author, Publisher, Category, Language, CustomUser, Emprunt, Reservation, BookCollection
 from django.http import JsonResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models.functions import TruncMonth
-from bibliothequaire.forms import LivreForm, AuthorForm, PublisherForm, CategoryForm, EmpruntForm, RetourEmpruntForm, ReservationForm, ProlongationEmpruntForm
+from bibliothequaire.forms import LivreForm, AuthorForm, PublisherForm, CategoryForm, EmpruntForm, RetourEmpruntForm, ReservationForm, ProlongationEmpruntForm, BookCollectionForm
 from authentification.forms import AdherentCreationForm
 from bibliothequaire.models import ExemplaireLivre
 
@@ -44,21 +44,41 @@ def logout_view(request):
 @login_required
 @bibliothecaire_required
 def acceuil_view(request):
-    # Statistiques pour le tableau de bord
+    # Statistiques pour le tableau de bord - Données réelles
     total_livres = Livre.objects.count()
     total_auteurs = Author.objects.count()
     total_categories = Category.objects.count()
     total_editeurs = Publisher.objects.count()
     
+    # Statistiques des adhérents
+    total_adherents = CustomUser.objects.filter(user_type='Lecteur').count()
+    
+    # Statistiques des emprunts
+    emprunts_actifs = Emprunt.objects.filter(status='active').count()
+    emprunts_en_retard = Emprunt.objects.filter(status='overdue').count()
+    
+    # Statistiques des réservations
+    reservations_en_attente = Reservation.objects.filter(status='pending').count()
+    reservations_pret = Reservation.objects.filter(status='ready').count()
+    
     # Livres récemment ajoutés
     recent_books = Livre.objects.all().order_by('-created_at')[:5]
+    
+    # Activité récente (emprunts et retours)
+    recent_activity = Emprunt.objects.all().select_related('user', 'exemplaire__livre').order_by('-created_at')[:10]
     
     context = {
         'total_livres': total_livres,
         'total_auteurs': total_auteurs,
         'total_categories': total_categories,
         'total_editeurs': total_editeurs,
+        'total_adherents': total_adherents,
+        'emprunts_actifs': emprunts_actifs,
+        'emprunts_en_retard': emprunts_en_retard,
+        'reservations_en_attente': reservations_en_attente,
+        'reservations_pret': reservations_pret,
         'recent_books': recent_books,
+        'recent_activity': recent_activity,
     }
     
     return render(request, 'Acceuil_bibliotequaire.html', context)
@@ -1260,22 +1280,22 @@ def emprunt_list(request):
     search = request.GET.get('search', '')
     status = request.GET.get('status', '')
     
-    # Récupération des emprunts
+    # Récupération des emprunts avec select_related pour optimiser
     # Filtrer par la bibliothèque de l'utilisateur connecté
     if request.user.bibliotheque:
         # Récupérer les emprunts dont l'exemplaire appartient à la bibliothèque de l'utilisateur
-        emprunts = Emprunt.objects.filter(exemplaire__bibliotheque=request.user.bibliotheque)
+        emprunts = Emprunt.objects.filter(exemplaire__bibliotheque=request.user.bibliotheque).select_related('user', 'exemplaire__livre')
     else:
         # Si l'utilisateur n'est pas associé à une bibliothèque, montrer tous les emprunts
-        emprunts = Emprunt.objects.all()
+        emprunts = Emprunt.objects.all().select_related('user', 'exemplaire__livre')
     
     # Filtrage par statut
     if status:
         emprunts = emprunts.filter(status=status)
     
-    # Recherche
+    # Recherche - Exclure les emprunts sans exemplaire
     if search:
-        emprunts = emprunts.filter(
+        emprunts = emprunts.exclude(exemplaire__isnull=True).filter(
             Q(user__prenom__icontains=search) | 
             Q(user__nom__icontains=search) | 
             Q(user__code_lecteur__icontains=search) | 
@@ -1843,3 +1863,197 @@ def lecteur_annuler_reservation(request, pk):
     
     messages.success(request, 'Réservation annulée avec succès!')
     return redirect('bibliothequaire:lecteur_mes_reservations')
+
+
+# ====================================================================
+# VUES POUR LES COLLECTIONS
+# ====================================================================
+
+@login_required
+@bibliothecaire_required
+def collections_list(request):
+    """Liste des collections"""
+    collections = BookCollection.objects.all().order_by('-created_at')
+    
+    # Pagination
+    paginator = Paginator(collections, 10)
+    page_number = request.GET.get('page', 1)
+    page_obj = paginator.get_page(page_number)
+    
+    context = {
+        'page_obj': page_obj,
+    }
+    return render(request, 'catalogue/collections_list.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def creer_collection(request):
+    """Créer une nouvelle collection"""
+    if request.method == 'POST':
+        form = BookCollectionForm(request.POST, request.FILES)
+        if form.is_valid():
+            collection = form.save(commit=False)
+            collection.created_by = request.user
+            collection.save()
+            form.save_m2m()  # Sauvegarder les livres
+            
+            messages.success(request, "Collection créée avec succès!")
+            return redirect('bibliothequaire:collection_detail', pk=collection.pk)
+    else:
+        form = BookCollectionForm()
+    
+    context = {'form': form}
+    return render(request, 'catalogue/creer_collection.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def collection_detail(request, pk):
+    """Détail d'une collection"""
+    collection = get_object_or_404(BookCollection, pk=pk)
+    livres = collection.books.all()
+    
+    context = {
+        'collection': collection,
+        'livres': livres,
+    }
+    return render(request, 'catalogue/collection_detail.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def modifier_collection(request, pk):
+    """Modifier une collection"""
+    collection = get_object_or_404(BookCollection, pk=pk)
+    
+    if request.method == 'POST':
+        form = BookCollectionForm(request.POST, request.FILES, instance=collection)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Collection modifiée avec succès!")
+            return redirect('bibliothequaire:collection_detail', pk=collection.pk)
+    else:
+        form = BookCollectionForm(instance=collection)
+    
+    context = {'form': form, 'collection': collection}
+    return render(request, 'catalogue/modifier_collection.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def supprimer_collection(request, pk):
+    """Supprimer une collection"""
+    collection = get_object_or_404(BookCollection, pk=pk)
+    
+    if request.method == 'POST':
+        collection.delete()
+        messages.success(request, "Collection supprimée avec succès!")
+        return redirect('bibliothequaire:collections_list')
+    
+    context = {'collection': collection}
+    return render(request, 'catalogue/supprimer_collection.html', context)
+
+
+# ====================================================================
+# GESTION DES RÉSERVATIONS
+# ====================================================================
+
+@login_required
+@bibliothecaire_required
+def reservation_list(request):
+    """Liste toutes les réservations"""
+    status_filter = request.GET.get('status', '')
+    search_query = request.GET.get('q', '')
+    
+    # Récupérer toutes les réservations
+    reservations = Reservation.objects.all().select_related('user', 'book').order_by('-reservation_date')
+    
+    # Filtrer par statut
+    if status_filter:
+        reservations = reservations.filter(status=status_filter)
+    
+    # Filtrer par recherche
+    if search_query:
+        reservations = reservations.filter(
+            Q(user__username__icontains=search_query) |
+            Q(user__first_name__icontains=search_query) |
+            Q(user__last_name__icontains=search_query) |
+            Q(book__titre__icontains=search_query)
+        )
+    
+    # Pagination
+    paginator = Paginator(reservations, 20)
+    page_number = request.GET.get('page')
+    reservations_page = paginator.get_page(page_number)
+    
+    # Statistiques
+    stats = {
+        'total': Reservation.objects.count(),
+        'pending': Reservation.objects.filter(status='pending').count(),
+        'ready': Reservation.objects.filter(status='ready').count(),
+        'completed': Reservation.objects.filter(status='completed').count(),
+        'cancelled': Reservation.objects.filter(status='cancelled').count(),
+        'expired': Reservation.objects.filter(status='expired').count(),
+    }
+    
+    context = {
+        'reservations': reservations_page,
+        'status_filter': status_filter,
+        'search_query': search_query,
+        'stats': stats,
+    }
+    return render(request, 'emprunts/reservation_list.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def reservation_detail(request, pk):
+    """Détails d'une réservation"""
+    reservation = get_object_or_404(Reservation, pk=pk)
+    
+    context = {'reservation': reservation}
+    return render(request, 'emprunts/reservation_detail.html', context)
+
+
+@login_required
+@bibliothecaire_required
+def reservation_update_status(request, pk):
+    """Mettre à jour le statut d'une réservation"""
+    reservation = get_object_or_404(Reservation, pk=pk)
+    
+    if request.method == 'POST':
+        new_status = request.POST.get('status')
+        if new_status in dict(Reservation.STATUS_CHOICES):
+            reservation.status = new_status
+            
+            # Si le statut passe à "ready", enregistrer la date de disponibilité
+            if new_status == 'ready':
+                reservation.available_date = timezone.now()
+            
+            # Si le statut passe à "completed", enregistrer la date de retrait
+            if new_status == 'completed':
+                reservation.pickup_date = timezone.now()
+            
+            reservation.save()
+            messages.success(request, f"Statut de la réservation mis à jour en '{new_status}'")
+        else:
+            messages.error(request, "Statut invalide")
+    
+    return redirect('bibliothequaire:reservation_detail', pk=pk)
+
+
+@login_required
+@bibliothecaire_required
+def reservation_cancel(request, pk):
+    """Annuler une réservation"""
+    reservation = get_object_or_404(Reservation, pk=pk)
+    
+    if request.method == 'POST':
+        reservation.status = 'cancelled'
+        reservation.save()
+        messages.success(request, "Réservation annulée avec succès")
+        return redirect('bibliothequaire:reservation_list')
+    
+    context = {'reservation': reservation}
+    return render(request, 'emprunts/reservation_confirm_cancel.html', context)

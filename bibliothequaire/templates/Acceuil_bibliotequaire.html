@@ -3,9 +3,7 @@
 {% block content %}
 
 <main class="main-content">
-    <button class="mobile-menu" onclick="openSidebar()">
-        Menu Principal
-    </button>
+ 
     
     <header class="header">
         <h1>Dashboard Bibliothèque</h1>
@@ -15,47 +13,42 @@
         </div>
     </header>
 
-    <!-- Quick Actions -->
-    <div class="quick-actions">
-        <button class="action-btn" onclick="addBook()">
-            ➕ Nouveau livre
-        </button>
-        <button class="action-btn" onclick="addMember()">
-            👤 Nouvel adhérent
-        </button>
-        <button class="action-btn" onclick="processReturn()">
-            📤 Traiter retour
-        </button>
-    </div>
+ 
 
     <!-- Stats Grid -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon">📚</div>
             <div class="stat-title">Total des livres</div>
-            <div class="stat-value" id="totalBooks">2,847</div>
-            <div class="stat-change">+45 ce mois</div>
+            <div class="stat-value">{{ total_livres }}</div>
+            <div class="stat-change">{{ total_auteurs }} auteurs</div>
         </div>
         
         <div class="stat-card">
             <div class="stat-icon">👥</div>
             <div class="stat-title">Adhérents actifs</div>
-            <div class="stat-value" id="activeMembers">1,234</div>
-            <div class="stat-change">+12 cette semaine</div>
+            <div class="stat-value">{{ total_adherents }}</div>
+            <div class="stat-change">{{ total_categories }} catégories</div>
         </div>
         
         <div class="stat-card">
             <div class="stat-icon">🔄</div>
             <div class="stat-title">Emprunts en cours</div>
-            <div class="stat-value" id="currentLoans">456</div>
-            <div class="stat-change">-23 depuis hier</div>
+            <div class="stat-value">{{ emprunts_actifs }}</div>
+            <div class="stat-change" style="color: {% if emprunts_en_retard > 0 %}#ef4444{% else %}#22c55e{% endif %};">
+                {% if emprunts_en_retard > 0 %}
+                    ⚠️ {{ emprunts_en_retard }} en retard
+                {% else %}
+                    ✓ Aucun retard
+                {% endif %}
+            </div>
         </div>
         
         <div class="stat-card">
-            <div class="stat-icon">⏰</div>
-            <div class="stat-title">Retards</div>
-            <div class="stat-value" id="overdue">23</div>
-            <div class="stat-change" style="color: #ef4444;">+5 aujourd'hui</div>
+            <div class="stat-icon">📋</div>
+            <div class="stat-title">Réservations</div>
+            <div class="stat-value">{{ reservations_en_attente }}</div>
+            <div class="stat-change">{{ reservations_pret }} prêtes à retirer</div>
         </div>
     </div>
 
@@ -63,7 +56,7 @@
     <div class="table-section">
         <div class="table-header">
             <h2 class="table-title">Activité récente</h2>
-            <button class="action-btn">Voir tout</button>
+            <a href="{% url 'bibliothequaire:emprunt_list' %}" class="action-btn">Voir tout</a>
         </div>
         <div class="table-responsive">
             <table>
@@ -77,81 +70,50 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>Le Petit Prince</td>
-                        <td>Marie Dubois</td>
-                        <td>Emprunt</td>
-                        <td>08/08/2025</td>
-                        <td><span class="status borrowed">Emprunté</span></td>
-                    </tr>
-                    <tr>
-                        <td>1984</td>
-                        <td>Jean Martin</td>
-                        <td>Retour</td>
-                        <td>08/08/2025</td>
-                        <td><span class="status available">Disponible</span></td>
-                    </tr>
-                    <tr>
-                        <td>L'Étranger</td>
-                        <td>Sophie Leclerc</td>
-                        <td>Réservation</td>
-                        <td>07/08/2025</td>
-                        <td><span class="status reserved">Réservé</span></td>
-                    </tr>
-                    <tr>
-                        <td>Les Misérables</td>
-                        <td>Pierre Moreau</td>
-                        <td>Emprunt</td>
-                        <td>07/08/2025</td>
-                        <td><span class="status borrowed">Emprunté</span></td>
-                    </tr>
+                    {% if recent_activity %}
+                        {% for emprunt in recent_activity %}
+                        <tr>
+                            <td>
+                                {% if emprunt.exemplaire %}
+                                    {{ emprunt.exemplaire.livre.titre }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ emprunt.user.get_full_name }}</td>
+                            <td>
+                                {% if emprunt.status == 'active' %}
+                                    Emprunt en cours
+                                {% elif emprunt.status == 'returned' %}
+                                    Retour
+                                {% elif emprunt.status == 'overdue' %}
+                                    En retard
+                                {% elif emprunt.status == 'lost' %}
+                                    Perdu
+                                {% endif %}
+                            </td>
+                            <td>{{ emprunt.created_at|date:"d/m/Y" }}</td>
+                            <td>
+                                <span class="status {% if emprunt.status == 'active' %}borrowed{% elif emprunt.status == 'returned' %}available{% elif emprunt.status == 'overdue' %}reserved{% else %}borrowed{% endif %}">
+                                    {% if emprunt.status == 'active' %}Emprunté{% elif emprunt.status == 'returned' %}Rendu{% elif emprunt.status == 'overdue' %}En retard{% else %}Perdu{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 2rem; color: #999;">
+                                Aucune activité récente
+                            </td>
+                        </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Popular Books -->
-    <div class="table-section">
-        <div class="table-header">
-            <h2 class="table-title">Livres populaires</h2>
-            <button class="action-btn">Voir statistiques</button>
-        </div>
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Titre</th>
-                        <th>Auteur</th>
-                        <th>Emprunts</th>
-                        <th>Disponibilité</th>
-                        <th>Note moyenne</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Harry Potter à l'école des sorciers</td>
-                        <td>J.K. Rowling</td>
-                        <td>89</td>
-                        <td><span class="status available">3 exemplaires</span></td>
-                        <td>⭐⭐⭐⭐⭐</td>
-                    </tr>
-                    <tr>
-                        <td>Le Seigneur des Anneaux</td>
-                        <td>J.R.R. Tolkien</td>
-                        <td>76</td>
-                        <td><span class="status borrowed">Tous empruntés</span></td>
-                        <td>⭐⭐⭐⭐⭐</td>
-                    </tr>
-                    <tr>
-                        <td>Germinal</td>
-                        <td>Émile Zola</td>
-                        <td>65</td>
-                        <td><span class="status available">2 exemplaires</span></td>
-                        <td>⭐⭐⭐⭐</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+   
+   
     </div>
 </main>
 </div>

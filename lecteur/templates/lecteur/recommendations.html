@@ -1,0 +1,101 @@
+{% extends 'lecteur/base.html' %}
+
+{% block title %}Recommandations - {{ livre.titre }}{% endblock %}
+
+{% block content %}
+<div class="content-header">
+    <h1><i class="fas fa-lightbulb"></i> Vous Aimerez Aussi...</h1>
+    <p>Basé sur votre intérêt pour "{{ livre.titre }}"</p>
+</div>
+
+<!-- Livre Principal -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: 150px 1fr; gap: 2rem; align-items: start;">
+            {% if livre.couverture %}
+                <img src="{{ livre.couverture.url }}" alt="{{ livre.titre }}" 
+                     style="width: 150px; height: 220px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            {% else %}
+                <div style="width: 150px; height: 220px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem;">
+                    📖
+                </div>
+            {% endif %}
+            <div>
+                <h2 style="margin: 0 0 0.5rem 0;">{{ livre.titre }}</h2>
+                <p style="margin: 0 0 1rem 0; color: #666; font-size: 1.1rem;">par <strong>{{ livre.auteur }}</strong></p>
+                <div style="margin-bottom: 1rem;">
+                    <span style="background: #f0f0f0; padding: 0.5rem 1rem; border-radius: 4px; margin-right: 0.5rem;">
+                        {{ livre.categorie }}
+                    </span>
+                    {% if livre.annee_publication %}
+                    <span style="background: #f0f0f0; padding: 0.5rem 1rem; border-radius: 4px;">
+                        {{ livre.annee_publication }}
+                    </span>
+                    {% endif %}
+                </div>
+                <p style="color: #555; line-height: 1.6;">{{ livre.description|truncatewords:50 }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recommandations -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-book"></i> Livres Similaires</h2>
+    </div>
+    <div class="card-body">
+        {% if livres_recommandes %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.5rem;">
+            {% for livre_rec in livres_recommandes %}
+            <div class="livre-card" style="text-align: center; cursor: pointer; transition: all 0.3s ease;" 
+                 onclick="window.location.href='{% url 'lecteur:livre_detail' livre_rec.id %}'">
+                {% if livre_rec.couverture %}
+                    <img src="{{ livre_rec.couverture.url }}" alt="{{ livre_rec.titre }}" 
+                         style="width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 0.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                {% else %}
+                    <div style="width: 100%; height: 200px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-size: 3rem; margin-bottom: 0.5rem;">
+                        📖
+                    </div>
+                {% endif %}
+                <h4 style="margin: 0.5rem 0; font-size: 0.95rem; color: #333;">{{ livre_rec.titre|truncatewords:3 }}</h4>
+                <p style="margin: 0.25rem 0; font-size: 0.85rem; color: #666;">{{ livre_rec.auteur }}</p>
+                <div style="margin-top: 0.5rem;">
+                    <span style="background: #f0f0f0; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; color: #667eea;">
+                        {{ livre_rec.categorie }}
+                    </span>
+                </div>
+                <a href="{% url 'lecteur:livre_detail' livre_rec.id %}" class="btn" 
+                   style="display: inline-block; margin-top: 0.75rem; background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 0.4rem 0.8rem; border-radius: 4px; text-decoration: none; font-size: 0.8rem;">
+                    Voir
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 2rem; color: #999;">
+            <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+            Aucune recommandation similaire trouvée.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .livre-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+        .content-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .content-header p {
+            font-size: 0.9rem;
+        }
+    }
+</style>
+
+{% endblock %}

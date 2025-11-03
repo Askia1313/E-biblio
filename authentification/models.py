@@ -19,10 +19,10 @@ class CustomUser(AbstractUser):
         ('Bibliothecaire', 'Bibliothécaire'),
         ('Admin', 'Administrateur'),
     ]
-    code_lecteur = models.CharField(max_length=10, unique=True)
+    code_lecteur = models.CharField(max_length=10, unique=True, null=True, blank=True)
     id = models.AutoField(primary_key=True)
-    nom = models.CharField(max_length=100)
-    prenom = models.CharField(max_length=100)
+    nom = models.CharField(max_length=100, blank=True)
+    prenom = models.CharField(max_length=100, blank=True)
     user_type = models.CharField(max_length=20, choices=USER_TYPE_CHOICES, default='Lecteur')
     telephone = models.CharField(max_length=20, blank=True) 
     date_de_naissance = models.DateField(null=True, blank=True)
@@ -39,8 +39,16 @@ class CustomUser(AbstractUser):
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
-        super().save(*args, **kwargs)
+        # Générer le code lecteur avant le premier save
         if is_new and not self.code_lecteur:
+            # Créer un code temporaire pour éviter les conflits
+            import uuid
+            self.code_lecteur = f"TEMP-{uuid.uuid4().hex[:8].upper()}"
+        
+        super().save(*args, **kwargs)
+        
+        # Remplacer le code temporaire par le code définitif
+        if is_new and self.code_lecteur.startswith('TEMP-'):
             self.code_lecteur = self.generate_code_lecteur()
             super().save(update_fields=['code_lecteur'])
 
@@ -298,7 +306,7 @@ class Livre(models.Model):
     
     # Images et fichiers
     image_couverture = models.ImageField(upload_to='book_covers/', null=True, blank=True)
-    resume_gratuit = models.FileField(upload_to='book_samples/', null=True, blank=True)  # Extrait gratuit
+    resume_gratuit = models.FileField(upload_to='book_samples/', null=True, blank=True)  # Extrait gratuit ou version numérique complète
     
 
     
@@ -759,3 +767,75 @@ class LikeLivre(models.Model):
     
     def __str__(self):
         return f"{self.user.username} ❤️ {self.livre.titre}"
+
+
+# ====================================================================
+# SYSTÈME DE CHAT EN TEMPS RÉEL
+# ====================================================================
+
+class ChatMessage(models.Model):
+    """Messages du chat général"""
+    auteur = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='chat_messages')
+    contenu = models.TextField()
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'chat_messages'
+        ordering = ['created_at']
+        indexes = [
+            models.Index(fields=['-created_at']),
+        ]
+    
+    def __str__(self):
+        return f"{self.auteur.username} - {self.created_at}"
+    
+    def to_dict(self):
+        """Convertir en dictionnaire pour JSON"""
+        # Afficher le nom et prénom, sinon le prénom, sinon le nom, sinon l'email
+        full_name = self.auteur.get_full_name().strip()
+        if not full_name:
+            full_name = self.auteur.first_name or self.auteur.last_name or self.auteur.email
+        
+        return {
+            'id': self.id,
+            'auteur': full_name,
+            'auteur_id': self.auteur.id,
+            'contenu': self.contenu,
+            'created_at': self.created_at.strftime('%H:%M:%S'),
+            'avatar': full_name[0].upper() if full_name else 'U'
+        }
+
+
+class CollectionChatMessage(models.Model):
+    """Messages du chat par collection"""
+    collection = models.ForeignKey(BookCollection, on_delete=models.CASCADE, related_name='chat_messages')
+    auteur = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='collection_chat_messages')
+    contenu = models.TextField()
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'collection_chat_messages'
+        ordering = ['created_at']
+        indexes = [
+            models.Index(fields=['collection', '-created_at']),
+        ]
+    
+    def __str__(self):
+        return f"{self.auteur.username} - {self.collection.name}"
+    
+    def to_dict(self):
+        """Convertir en dictionnaire pour JSON"""
+        full_name = self.auteur.get_full_name().strip()
+        if not full_name:
+            full_name = self.auteur.first_name or self.auteur.last_name or self.auteur.email
+        
+        return {
+            'id': self.id,
+            'auteur': full_name,
+            'auteur_id': self.auteur.id,
+            'contenu': self.contenu,
+            'created_at': self.created_at.strftime('%H:%M:%S'),
+            'avatar': full_name[0].upper() if full_name else 'U'
+        }

@@ -1,5 +1,5 @@
 from django import forms
-from authentification.models import Livre, Author, Publisher, Category, Language, CustomUser, Emprunt, Reservation
+from authentification.models import Livre, Author, Publisher, Category, Language, CustomUser, Emprunt, Reservation, BookCollection
 from bibliothequaire.models import ExemplaireLivre
 from django.core.exceptions import ValidationError
 from datetime import datetime, timedelta
@@ -167,4 +167,24 @@ class ReservationForm(forms.ModelForm):
         fields = ['user', 'book', 'notes']
         widgets = {
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+
+class BookCollectionForm(forms.ModelForm):
+    """Formulaire pour créer/modifier une collection"""
+    books = forms.ModelMultipleChoiceField(
+        queryset=Livre.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        label='Sélectionner les livres',
+        required=False
+    )
+    
+    class Meta:
+        model = BookCollection
+        fields = ['name', 'description', 'books', 'cover_image', 'is_active']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nom de la collection'}),
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Description'}),
+            'cover_image': forms.FileInput(attrs={'class': 'form-control'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }

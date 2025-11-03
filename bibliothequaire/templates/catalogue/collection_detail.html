@@ -1,0 +1,120 @@
+{% extends 'base_bibliotequaire.html' %}
+
+{% block content %}
+<div class="header">
+    <h1>📚 {{ collection.name }}</h1>
+    <div style="display: flex; gap: 1rem;">
+        <a href="{% url 'bibliothequaire:modifier_collection' collection.pk %}" class="btn" style="background: linear-gradient(135deg, #4ade80, #22c55e); color: white; padding: 0.75rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600;">
+            <i class="fas fa-edit"></i> Modifier
+        </a>
+        <a href="{% url 'bibliothequaire:supprimer_collection' collection.pk %}" class="btn" style="background: #dc2626; color: white; padding: 0.75rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600;">
+            <i class="fas fa-trash"></i> Supprimer
+        </a>
+        <a href="{% url 'bibliothequaire:collections_list' %}" class="btn" style="background: #f1f5f9; color: #333; padding: 0.75rem 1.5rem; border-radius: 50px; text-decoration: none; font-weight: 600;">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+<!-- Informations de la collection -->
+<div class="table-section">
+    <div style="display: grid; grid-template-columns: 200px 1fr; gap: 2rem; align-items: start;">
+        <!-- Image -->
+        <div>
+            {% if collection.cover_image %}
+                <img src="{{ collection.cover_image.url }}" alt="{{ collection.name }}" style="width: 100%; border-radius: 8px;">
+            {% else %}
+                <div style="width: 100%; height: 250px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-book" style="font-size: 4rem; color: white;"></i>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Détails -->
+        <div>
+            <h2 style="color: #333; margin-bottom: 1rem;">{{ collection.name }}</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 1.5rem;">{{ collection.description }}</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+                <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #667eea;">{{ collection.books.count }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">Livre{{ collection.books.count|pluralize }}</div>
+                </div>
+                <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #10b981;">
+                        {% if collection.is_active %}Actif{% else %}Inactif{% endif %}
+                    </div>
+                    <div style="color: #666; font-size: 0.9rem;">Statut</div>
+                </div>
+                <div style="padding: 1rem; background: #f8fafc; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #f59e0b;">{{ collection.created_at|date:"d/m/Y" }}</div>
+                    <div style="color: #666; font-size: 0.9rem;">Créée le</div>
+                </div>
+            </div>
+            
+            <div style="padding: 1rem; background: #f0fdf4; border-radius: 8px; border-left: 4px solid #10b981;">
+                <strong style="color: #166534;">Créée par:</strong> {{ collection.created_by.get_full_name|default:collection.created_by.username }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Livres de la collection -->
+<div class="table-section">
+    <div class="table-header">
+        <h2 class="table-title">Livres dans cette collection</h2>
+    </div>
+    
+    {% if livres %}
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Titre</th>
+                    <th>Auteurs</th>
+                    <th>Catégorie</th>
+                    <th>Quantité</th>
+                    <th>Note</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for livre in livres %}
+                <tr>
+                    <td><strong>{{ livre.titre }}</strong></td>
+                    <td>{{ livre.authors_list|truncatewords:3 }}</td>
+                    <td>
+                        {% if livre.categorie %}
+                            <span class="badge bg-info">{{ livre.categorie.nom }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-success">{{ livre.quantite }}</span>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.1rem;">
+                            {% for i in "12345" %}
+                                {% if livre.note_moyenne >= forloop.counter %}
+                                    <i class="fas fa-star" style="color: #ffd700;"></i>
+                                {% elif livre.note_moyenne >= forloop.counter|add:"-0.5" %}
+                                    <i class="fas fa-star-half-alt" style="color: #ffd700;"></i>
+                                {% else %}
+                                    <i class="far fa-star" style="color: #ddd;"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 2rem;">
+        <i class="fas fa-inbox" style="font-size: 2rem; color: #ddd; margin-bottom: 1rem; display: block;"></i>
+        <p style="color: #999;">Aucun livre dans cette collection.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

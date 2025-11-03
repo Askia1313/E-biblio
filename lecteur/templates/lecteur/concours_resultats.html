@@ -1,0 +1,114 @@
+{% extends 'lecteur/base.html' %}
+{% load static %}
+
+{% block title %}Résultats du Concours{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Résultats -->
+            <div class="card border-0 shadow-lg mb-4">
+                <div class="card-body p-5">
+                    <h1 class="mb-4 text-center">🎯 Résultats du Concours</h1>
+                    
+                    {% if participation.cheating_attempt %}
+                    <div class="alert alert-danger alert-lg" role="alert">
+                        <h5 class="alert-heading">⚠️ TENTATIVE DE TRICHE DÉTECTÉE</h5>
+                        <p class="mb-0">Vous avez reçu <strong>0/20</strong> pour tentative de triche.</p>
+                    </div>
+                    {% else %}
+                    <!-- Score Principal -->
+                    <div class="text-center mb-5">
+                        <div class="score-display">
+                            <h2 class="display-1 text-primary">{{ participation.score }}</h2>
+                            <p class="text-muted">points</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Statistiques -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="stat-box">
+                                <h6 class="text-muted">Bonnes Réponses</h6>
+                                <h3 class="text-success">{{ participation.nombre_bonnes_reponses }}/{{ participation.nombre_questions }}</h3>
+                                <p class="small text-muted">{{ participation.pourcentage }}%</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-box">
+                                <h6 class="text-muted">Temps Total</h6>
+                                <h3 class="text-info">
+                                    {% widthratio participation.temps_total_secondes 60 1 %} min
+                                    {{ participation.temps_total_secondes|add:"-600"|divisibleby:"60"|yesno:"0," }}
+                                </h3>
+                                <p class="small text-muted">{{ participation.temps_total_secondes }}s</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Barre de progression -->
+                    <div class="mb-4">
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ participation.pourcentage }}%;" 
+                                 aria-valuenow="{{ participation.pourcentage }}" 
+                                 aria-valuemin="0" aria-valuemax="100">
+                                {{ participation.pourcentage }}%
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Bonus -->
+                    {% if participation.bonus_rapidite > 0 %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-star"></i>
+                        <strong>Bonus Rapidité:</strong> +{{ participation.bonus_rapidite }} points
+                        <p class="small mb-0">Vous avez répondu en moins de 30 minutes!</p>
+                    </div>
+                    {% endif %}
+                    {% endif %}
+                    
+                    <!-- Informations -->
+                    <div class="bg-light p-3 rounded">
+                        <p class="mb-1"><strong>Concept:</strong> {{ concept.titre }}</p>
+                        <p class="mb-1"><strong>Date:</strong> {{ participation.date_participation|date:"d/m/Y H:i" }}</p>
+                        <p class="mb-0"><strong>Semaine:</strong> {{ concept.semaine_debut|date:"d/m/Y" }} - {{ concept.semaine_fin|date:"d/m/Y" }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="text-center">
+                <a href="{% url 'lecteur:concept_semaine' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-arrow-left"></i> Retour au Concept
+                </a>
+                <a href="{% url 'lecteur:classement_global' %}" class="btn btn-outline-primary btn-lg ms-2">
+                    <i class="fas fa-trophy"></i> Voir le Classement
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .score-display {
+        padding: 30px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+    }
+    
+    .stat-box {
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        text-align: center;
+    }
+    
+    .btn-lg {
+        padding: 12px 30px;
+        font-size: 16px;
+    }
+</style>
+{% endblock %}

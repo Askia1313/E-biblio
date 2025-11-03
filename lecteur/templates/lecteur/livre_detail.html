@@ -47,6 +47,13 @@
                     </div>
                 {% endif %}
                 
+                <!-- Bouton de téléchargement si version numérique disponible -->
+                {% if livre.resume_gratuit %}
+                    <a href="{% url 'lecteur:telecharger_livre_numerique' livre.pk %}" class="btn btn-primary" style="width: 100%; margin-bottom: 0.5rem;">
+                        <i class="fas fa-download"></i> Télécharger le PDF
+                    </a>
+                {% endif %}
+                
                 <a href="{% url 'lecteur:catalogue' %}" class="btn btn-secondary" style="width: 100%;">
                     <i class="fas fa-arrow-left"></i> Retour au catalogue
                 </a>
@@ -287,7 +294,7 @@
         <h3><i class="fas fa-chart-bar"></i> Statistiques</h3>
     </div>
     <div class="card-body">
-        <div class="grid grid-3">
+        <div class="grid grid-{% if livre.resume_gratuit %}4{% else %}3{% endif %}">
             <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 8px;">
                 <div style="font-size: 1.5rem; font-weight: 700; color: #667eea;">{{ livre.view_count }}</div>
                 <div style="color: #666; font-size: 0.9rem;">Consultations</div>
@@ -300,6 +307,12 @@
                 <div style="font-size: 1.5rem; font-weight: 700; color: #f59e0b;">{{ livre.note_count }}</div>
                 <div style="color: #666; font-size: 0.9rem;">Avis</div>
             </div>
+            {% if livre.resume_gratuit %}
+            <div style="text-align: center; padding: 1rem; background: #f8fafc; border-radius: 8px;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: #8b5cf6;">{{ livre.download_count }}</div>
+                <div style="color: #666; font-size: 0.9rem;">Téléchargements</div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -502,4 +515,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+
+<!-- Section Recommandations -->
+<div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e0e0e0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="margin: 0;"><i class="fas fa-lightbulb"></i> Vous Aimerez Aussi...</h2>
+        <a href="{% url 'lecteur:get_recommendations' livre.id %}" class="btn" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 0.5rem 1rem; border-radius: 8px; text-decoration: none;">
+            Voir plus
+        </a>
+    </div>
+    <p style="color: #666; margin-bottom: 1.5rem;">Découvrez d'autres livres similaires basés sur vos préférences</p>
+</div>
+
 {% endblock %}
